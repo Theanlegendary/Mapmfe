@@ -1,0 +1,13 @@
+# Files the running app never reads: keeping them out makes the serverless bundle smaller (faster cold starts)
+data - Copy/
+data/precomputed_*km_branches.json
+data/*.csv
+data/branches_relational_profiles.json
+it_team_data_export/
+tms_comparison/
+scripts/
+*.xlsx
+BRANCH_*.txt
+BRANCH_*.json
+TOP_3_5_NEARBY_LOCATIONS_GOOGLE.txt
+all_markets_mapped_fixed.csv
