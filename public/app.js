@@ -447,6 +447,26 @@ async function loadStats() {
   }
 }
 
+// Admin-only API calls (editing the database). The token is kept for this browser tab only.
+async function adminFetch(url, options = {}) {
+  const send = (token) => fetch(url, {
+    ...options,
+    headers: { ...(options.headers || {}), ...(token ? { 'X-Admin-Token': token } : {}) }
+  });
+  let token = sessionStorage.getItem('metfone_admin_token') || '';
+  let res = await send(token);
+  if (res.status === 401) {
+    sessionStorage.removeItem('metfone_admin_token');
+    const entered = window.prompt('Admin token required to edit the database:');
+    if (entered && entered.trim()) {
+      token = entered.trim();
+      res = await send(token);
+      if (res.status !== 401) sessionStorage.setItem('metfone_admin_token', token);
+    }
+  }
+  return res;
+}
+
 async function loadClientData() {
   // Start ALL data downloads at once (was a slow one-after-another waterfall) and
   // let the browser cache them (removed the ?t=Date.now() cache-buster).
@@ -1042,7 +1062,8 @@ function setupEventListeners() {
 const _jsonCache = new Map();
 function cachedJson(url) {
   if (_jsonCache.has(url)) return Promise.resolve(_jsonCache.get(url));
-  return fetch(url).then(r => r.json()).then(d => {
+  return fetch(url).then(r => (r.ok ? r.json() : null)).then(d => {
+    if (d === null) return [];            // error / rate-limited: don't cache it
     if (_jsonCache.size > 200) _jsonCache.delete(_jsonCache.keys().next().value);
     _jsonCache.set(url, d);
     return d;
@@ -3156,7 +3177,7 @@ window.triggerCorrectMarketCoords = async function(id, name, province) {
       return;
     }
 
-    const updateRes = await fetch(`${API}/api/update-market-coords`, {
+    const updateRes = await adminFetch(`${API}/api/update-market-coords`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'

@@ -3,7 +3,8 @@ const cors    = require('cors');
 const path    = require('path');
 const fs      = require('fs');
 const Fuse    = require('fuse.js');
-const fetch   = require('node-fetch'); // Import node-fetch for API/Geocoding proxying
+const fetch   = require('node-fetch');
+const sec     = require('./lib/security'); // Import node-fetch for API/Geocoding proxying
 const fuzz    = require('fuzzball');
 
 // Auto-Pick Engine & 12km Spatial Branch Indexer
@@ -15,7 +16,18 @@ const PORT = process.env.PORT || 3000;
 const _normKhmerCache = new Map(); // memo for normalizeKhmer (declared early: used during startup)
 
 // ── Middleware ──
-app.use(cors());
+app.set('trust proxy', 1); // behind Vercel's proxy: req.ip = real client IP
+app.disable('x-powered-by');
+app.use(cors(sec.corsOptions));
+app.use(sec.securityHeaders);
+
+// ── Rate limits (per IP) ──
+app.use('/api', sec.rateLimit({ max: 300 }));
+app.use('/api/google-autocomplete', sec.rateLimit({ max: 90, body: [] }));
+app.use('/api/google-geocode', sec.rateLimit({ max: 60 }));
+app.use('/api/smart-find', sec.rateLimit({ max: 60 }));
+app.use(['/api/learn-location', '/api/confirm-pick'], sec.rateLimit({ max: 20 }));
+const adminLimiter = sec.rateLimit({ max: 10 }); // also slows token guessing
 
 // Gzip/Brotli-less compression (optional dependency: falls back gracefully if not installed)
 try { app.use(require('compression')({ threshold: 1024 })); } catch (_) { /* compression not installed */ }
@@ -37,7 +49,8 @@ app.use((req, res, next) => {
   if (PRIVATE_PAGES.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
-app.use(express.json());
+const jsonParser = express.json({ limit: '50kb' });
+app.use((req, res, next) => (req.path === '/api/upload-slide-image' ? next() : jsonParser(req, res, next)));
 
 // ── Response size cap ──
 // Each market record can carry 30KB+ of nearby-branch lists (10km AND 12km, same data twice).
@@ -125,44 +138,44 @@ app.get('/api/slide-images', (req, res) => {
   return res.json({});
 });
 
-app.post('/api/upload-slide-image', (req, res) => {
+// ADMIN ONLY. Token is checked BEFORE the (larger) body is parsed.
+app.post('/api/upload-slide-image', adminLimiter, sec.requireAdmin, express.json({ limit: '6mb' }), (req, res) => {
   try {
-    const { slotId, imageData } = req.body;
-    if (!slotId || !imageData) {
-      return res.status(400).json({ error: 'slotId and imageData are required' });
+    const slotId = sec.cleanStr(req.body && req.body.slotId, 40);
+    const imageData = req.body && req.body.imageData;
+    if (!/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/.test(slotId) || typeof imageData !== 'string') {
+      return res.status(400).json({ error: 'Valid slotId (letters, digits, _ -) and imageData are required' });
     }
 
-    const matches = imageData.match(/^data:image\/([a-zA-Z0-9]+);base64,(.+)$/);
+    const matches = imageData.match(/^data:image\/(png|jpe?g|gif|webp);base64,([A-Za-z0-9+/=]+)$/);
     if (!matches) {
-      return res.status(400).json({ error: 'Invalid base64 image data' });
+      return res.status(400).json({ error: 'Only png, jpg, gif or webp base64 images are allowed' });
     }
-
     const ext = matches[1] === 'jpeg' ? 'jpg' : matches[1];
-    const base64Data = matches[2];
+    const buf = Buffer.from(matches[2], 'base64');
+    if (buf.length > 4 * 1024 * 1024) return res.status(413).json({ error: 'Image too large (max 4MB)' });
+    if (!sec.IMAGE_MAGIC[ext](buf)) return res.status(400).json({ error: 'File content does not match its image type' });
+
     const filename = `${slotId}_${Date.now()}.${ext}`;
     const filePath = path.join(UPLOADS_SLIDES_DIR, filename);
-
-    fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
+    if (path.dirname(path.resolve(filePath)) !== path.resolve(UPLOADS_SLIDES_DIR)) {
+      return res.status(400).json({ error: 'Invalid file name' });
+    }
+    fs.writeFileSync(filePath, buf);
     const relativeUrl = `/uploads/slides/${filename}`;
 
     let manifest = {};
     if (fs.existsSync(UPLOADS_MANIFEST_PATH)) {
-      try {
-        manifest = JSON.parse(fs.readFileSync(UPLOADS_MANIFEST_PATH, 'utf-8'));
-      } catch (e) {}
+      try { manifest = JSON.parse(fs.readFileSync(UPLOADS_MANIFEST_PATH, 'utf-8')); } catch (e) {}
     }
-    manifest[slotId] = {
-      url: relativeUrl,
-      updatedAt: new Date().toISOString(),
-      filename
-    };
+    manifest[slotId] = { url: relativeUrl, updatedAt: new Date().toISOString(), filename };
     fs.writeFileSync(UPLOADS_MANIFEST_PATH, JSON.stringify(manifest, null, 2), 'utf-8');
 
     console.log(`✅ Slide image uploaded for slot ${slotId}: ${relativeUrl}`);
     return res.json({ success: true, slotId, url: relativeUrl });
   } catch (err) {
     console.error('Error uploading slide image:', err.message);
-    return res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: 'Upload failed' });
   }
 });
 
@@ -1395,11 +1408,25 @@ app.get('/api/auto-pick', (req, res) => {
  * Body: { query, market, market_kh, province_kh, district_kh, branch_id, latitude, longitude }
  */
 app.post('/api/confirm-pick', (req, res) => {
-  const { query, market, market_kh, province_kh, district_kh, branch_id, latitude, longitude } = req.body;
+  const b = req.body || {};
+  const query = sec.cleanStr(b.query, 200);
+  const market = sec.cleanStr(b.market, 150);
+  const market_kh = sec.cleanStr(b.market_kh, 150);
   if (!query || (!market && !market_kh)) {
     return res.status(400).json({ error: 'query and market/market_kh are required' });
   }
-  const canonicalResult = { market, market_kh, province_kh, district_kh, branch_id, latitude, longitude };
+  const latitude = sec.finiteNum(b.latitude);
+  const longitude = sec.finiteNum(b.longitude);
+  if (latitude !== null && !sec.inCambodia(latitude, longitude)) {
+    return res.status(400).json({ error: 'Coordinates are outside Cambodia' });
+  }
+  const canonicalResult = {
+    market, market_kh,
+    province_kh: sec.cleanStr(b.province_kh, 100),
+    district_kh: sec.cleanStr(b.district_kh, 100),
+    branch_id: sec.cleanStr(b.branch_id, 40),
+    latitude, longitude
+  };
   autoPick.learnVariant(query, canonicalResult, 95, true);
   res.json({ ok: true, learned: true, query, canonical: market || market_kh });
 });
@@ -1894,18 +1921,12 @@ async function parseGoogleMapsLink(urlStr) {
   let targetUrl = urlExtractMatch ? urlExtractMatch[0] : targetInput;
 
   let htmlBody = '';
-  if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(targetUrl)) {
+  if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(targetUrl)) {
     try {
-      const response = await fetch(targetUrl, {
-        method: 'GET',
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept-Language': 'en-US,en;q=0.9,km;q=0.8'
-        },
-        redirect: 'follow'
-      });
-      targetUrl = response.url;
-      htmlBody = await response.text();
+      // Locked down: only https Google hosts, every redirect hop re-validated, size/time capped
+      const resolved = await sec.resolveGoogleShortUrl(targetUrl);
+      targetUrl = resolved.url;
+      htmlBody = resolved.body;
 
       // Check for meta refresh or og:url redirect inside HTML body if URL did not redirect directly
       const metaRefresh = htmlBody.match(/content=["'][^"']*url=([^"']+)["']/i);
@@ -3633,12 +3654,16 @@ try {
 
 app.post('/api/learn-location', (req, res) => {
   try {
-    const { name, name_kh, latitude, longitude, source, query } = req.body;
+    const body = req.body || {};
+    const name = sec.cleanStr(body.name, 120);
+    const name_kh = sec.cleanStr(body.name_kh, 120);
+    const source = /^[a-z0-9_-]{1,30}$/i.test(body.source || '') ? body.source : 'geocode';
+    const query = sec.cleanStr(body.query, 200);
 
-    const lat = parseFloat(latitude);
-    const lng = parseFloat(longitude);
+    const lat = sec.finiteNum(body.latitude);
+    const lng = sec.finiteNum(body.longitude);
 
-    if (!name || isNaN(lat) || isNaN(lng)) {
+    if (!name || lat === null || lng === null) {
       return res.status(400).json({ error: 'name, latitude, and longitude are required' });
     }
     if (!isWithinCambodia(lat, lng)) {
@@ -3771,10 +3796,16 @@ app.get('/api/ncdd/villages', (req, res) => {
  * POST /api/update-market-coords
  * Update market coordinates and persist to routes.json
  */
-app.post('/api/update-market-coords', (req, res) => {
-  const { id, latitude, longitude } = req.body;
-  if (id == null || latitude == null || longitude == null) {
+// ADMIN ONLY
+app.post('/api/update-market-coords', adminLimiter, sec.requireAdmin, (req, res) => {
+  const id = req.body && req.body.id;
+  const lat = sec.finiteNum(req.body && req.body.latitude);
+  const lng = sec.finiteNum(req.body && req.body.longitude);
+  if (id == null || typeof id === 'object' || lat === null || lng === null) {
     return res.status(400).json({ error: 'Parameters id, latitude, and longitude are required' });
+  }
+  if (!sec.inCambodia(lat, lng)) {
+    return res.status(400).json({ error: 'Coordinates are outside Cambodia' });
   }
 
   // Find the index of the route in our in-memory list
@@ -3783,33 +3814,30 @@ app.post('/api/update-market-coords', (req, res) => {
     return res.status(404).json({ error: 'Market not found in database' });
   }
 
-  // Update in memory
-  routes[idx].latitude = parseFloat(latitude);
-  routes[idx].longitude = parseFloat(longitude);
-  routes[idx].google_maps_url = `https://www.google.com/maps?q=${latitude},${longitude}`;
+  const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+  routes[idx].latitude = lat;
+  routes[idx].longitude = lng;
+  routes[idx].google_maps_url = mapsUrl;
 
-  // Persist to appropriate database file
+  // Persist to the right database file. Famous markets are identified by lookup
+  // (their ids look like "fm_sandaek", so the old numeric >= 9000 test never matched).
   try {
-    const isFamous = (parseFloat(id) >= 9000);
-    if (isFamous) {
-      const fmIdx = famousMarkets.findIndex(m => String(m.id) === String(id));
-      if (fmIdx !== -1) {
-        famousMarkets[fmIdx].latitude = parseFloat(latitude);
-        famousMarkets[fmIdx].longitude = parseFloat(longitude);
-        famousMarkets[fmIdx].google_maps_url = `https://www.google.com/maps?q=${latitude},${longitude}`;
-      }
+    const fmIdx = famousMarkets.findIndex(m => String(m.id) === String(id));
+    if (fmIdx !== -1) {
+      famousMarkets[fmIdx].latitude = lat;
+      famousMarkets[fmIdx].longitude = lng;
+      famousMarkets[fmIdx].google_maps_url = mapsUrl;
       fs.writeFileSync(FAMOUS_MARKETS_PATH, JSON.stringify(famousMarkets, null, 2), 'utf-8');
       console.log(`💾 Persisted market correction for Famous Market ID ${id} to famous_markets.json`);
     } else {
-      // Exclude famous markets from routes.json to prevent duplicate propagation
-      const originalRoutesOnly = routes.filter(r => parseFloat(r.id) < 9000);
+      // Keep only original route records (exclude famous markets and learned entries)
+      const famousIds = new Set(famousMarkets.map(m => String(m.id)));
+      const originalRoutesOnly = routes.filter(r => !famousIds.has(String(r.id)) && !String(r.id).startsWith('learned_'));
       fs.writeFileSync(DATA_PATH, JSON.stringify(originalRoutesOnly, null, 2), 'utf-8');
       console.log(`💾 Persisted market correction for Route ID ${id} to routes.json`);
     }
-    
-    // Re-initialize search index
+
     initializeFuse();
-    
     res.json({ success: true, message: 'Market coordinates updated successfully', updated: routes[idx] });
   } catch (err) {
     console.error('Failed to write database updates:', err.message);
@@ -3817,25 +3845,28 @@ app.post('/api/update-market-coords', (req, res) => {
   }
 });
 
-// GET /api/clear-cache - Clear the persistent geocoding cache on the server
+// POST /api/clear-cache - ADMIN ONLY. (Was an open GET that any link or crawler could trigger.)
 app.get('/api/clear-cache', (req, res) => {
+  res.status(405).set('Allow', 'POST').json({ error: 'Use POST with an admin token' });
+});
+app.post('/api/clear-cache', adminLimiter, sec.requireAdmin, (req, res) => {
   try {
     geocodingCache = {};
     fs.writeFileSync(CACHE_PATH, '{}', 'utf-8');
-    console.log('🧹 Geocoding cache cleared successfully via API request');
-    res.send(`
-      <div style="font-family: sans-serif; text-align: center; padding: 50px;">
-        <h1 style="color: #10b981;">✅ Geocoding Cache Cleared!</h1>
-        <p style="color: #4b5563; font-size: 16px;">The persistent search cache has been successfully wiped clean.</p>
-        <p style="color: #6b7280; font-size: 14px;">Next searches will now fetch fresh, correct coordinates from geocoding services.</p>
-        <br/>
-        <a href="/" style="background: #3b82f6; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 14px;">Back to Map</a>
-      </div>
-    `);
+    console.log('🧹 Geocoding cache cleared via admin request');
+    res.json({ success: true, message: 'Geocoding cache cleared' });
   } catch (err) {
     console.error('Failed to clear geocoding cache:', err.message);
-    res.status(500).send(`Failed to clear cache: ${err.message}`);
+    res.status(500).json({ error: 'Failed to clear cache' });
   }
+});
+
+// Final error handler: no stack traces or internals to clients
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error('Unhandled error:', err.message);
+  res.status(status).json({ error: status === 413 ? 'Request too large' : status >= 500 ? 'Internal server error' : 'Bad request' });
 });
 
 app.listen(PORT, '0.0.0.0', () => {

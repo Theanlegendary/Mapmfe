@@ -112,3 +112,15 @@ node tests/test_search_regression.js
   * Set **Start Command**: `node server.js`
   * Port: `3000` (or `process.env.PORT`)
   * Live Vercel Deployment: [mapmfe-theanlegendarys-projects.vercel.app](https://mapmfe-theanlegendarys-projects.vercel.app)
+
+---
+
+## 🔐 Security & Admin Access
+
+* **Admin endpoints** (`POST /api/update-market-coords`, `POST /api/upload-slide-image`, `POST /api/clear-cache`) require the `ADMIN_TOKEN` environment variable, sent as `X-Admin-Token` (or `Authorization: Bearer`).
+  * Production (Vercel): add `ADMIN_TOKEN` (a long random value) under Project Settings → Environment Variables. Without it these endpoints are disabled.
+  * Local dev: with no `ADMIN_TOKEN`, they work only from `localhost`.
+  * In the app, editing a market's coordinates asks for the token once per browser tab.
+* Public write endpoints (`/api/learn-location`, `/api/confirm-pick`) are validated (Cambodia bounds, length caps) and rate-limited.
+* Rate limits are per IP and per server instance. CORS allows only the production site, same-origin and localhost (`ALLOWED_ORIGINS` adds more).
+* The Google Maps short-link resolver only follows `https` Google hosts (prevents server-side request forgery).
