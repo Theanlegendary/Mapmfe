@@ -2887,3 +2887,13 @@ input:checked + .slider:before {
 @media (min-width: 769px) and (max-width: 1200px) {
   .theme-btn .theme-icon { display: none; }
 }
+
+/* Performance: no live blurring of the moving map behind floating panels, and no per-marker filters */
+.map-hud, .map-legend, .map-theme-switcher, .map-labels-control {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgba(255, 255, 255, 0.95);
+}
+.map-theme-switcher.dark-theme-active { background: rgba(15, 23, 42, 0.95); }
+.eco-pin { filter: none; }
+

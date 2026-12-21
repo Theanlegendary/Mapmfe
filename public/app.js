@@ -562,6 +562,16 @@ function initMap() {
   vectorLayerGroup = L.layerGroup().addTo(map);
   setupStaffMapControls();
 
+  // Follow the map container's REAL size (sidebar collapse/drag, mobile sheet, window resize). A debounced observer
+  // always ends with the correct size, even when timers/animations run late on a slow device.
+  if (typeof ResizeObserver !== 'undefined') {
+    let roTimer;
+    new ResizeObserver(() => {
+      clearTimeout(roTimer);
+      roTimer = setTimeout(() => { if (map) map.invalidateSize({ animate: false }); }, 120);
+    }).observe(document.getElementById('map'));
+  }
+
   // Auto invalidate size on window resize for dynamic mobile/desktop transitions
   let resizeTimeout;
   window.addEventListener('resize', () => {
@@ -4441,16 +4451,23 @@ function setupSidebarCurtain() {
       toggleBtn.title = "Collapse Sidebar";
     }
 
+    // Final, exact resize as soon as the slide animation really finishes (timers can run late on slow devices)
+    sidebar.addEventListener('transitionend', function onEnd(ev) {
+      if (ev.target !== sidebar) return;
+      sidebar.removeEventListener('transitionend', onEnd);
+      if (map) map.invalidateSize();
+    });
+
     // Trigger map invalidation loop during the 300ms CSS transition
     let count = 0;
     const interval = setInterval(() => {
       if (map) map.invalidateSize({ animate: false });
       count++;
-      if (count >= 18) { // 18 * 16ms = ~288ms
+      if (count >= 6) { // 6 * 50ms = ~300ms (was 18 relayouts of the whole map per toggle)
         clearInterval(interval);
         if (map) map.invalidateSize();
       }
-    }, 16);
+    }, 50);
   });
 }
 
