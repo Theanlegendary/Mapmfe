@@ -46,14 +46,42 @@ function initMap() {
 
 async function loadClientData() {
   try {
-    const routesRes = await fetch('/data/routes.json');
-    const branchesRes = await fetch('/data/pickup_branches.json');
+    const [routesRes, branchesRes] = await Promise.all([fetch('/data/routes.json'), fetch('/data/pickup_branches.json')]);
     if (routesRes.ok) clientMergedRoutes = await routesRes.json();
     if (branchesRes.ok) clientBranches = await branchesRes.json();
     console.log('✅ Standalone Paste Master loaded', clientMergedRoutes.length, 'routes,', clientBranches.length, 'branches');
   } catch (e) {
     console.error('Failed to load client data', e);
   }
+}
+
+// GET helper for the API: identical URLs are fetched once per page (pasted lists repeat places a lot),
+// and rate-limit / busy responses are retried with back-off instead of silently turning into "not found".
+const _pmGetCache = new Map();
+async function pmFetch(url) {
+  if (!_pmGetCache.has(url)) {
+    _pmGetCache.set(url, (async () => {
+      let res;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try { res = await fetch(url); } catch (e) { res = null; }
+        if (res && res.status !== 429 && res.status < 500) return res;
+        const wait = res && res.headers.get('Retry-After') ? Math.min(parseInt(res.headers.get('Retry-After'), 10) * 1000 || 1000, 8000) : 500 * Math.pow(2, attempt);
+        await new Promise(r => setTimeout(r, wait));
+      }
+      return res || new Response('[]', { status: 503 });
+    })());
+    if (_pmGetCache.size > 500) _pmGetCache.delete(_pmGetCache.keys().next().value);
+  }
+  return (await _pmGetCache.get(url)).clone();
+}
+
+// Run `worker` over `items` with at most `limit` in flight at once
+async function pmPool(items, limit, worker) {
+  let next = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) { const item = items[next++]; await worker(item); }
+  });
+  await Promise.all(runners);
 }
 
 // Search local databases for market/PO branch matches
@@ -177,6 +205,13 @@ function setupPasteMasterController() {
 
   const btnEn = document.getElementById('pmLangEn');
   const btnKh = document.getElementById('pmLangKh');
+  // Draft: keep pasted text across refreshes; Ctrl/Cmd+Enter resolves
+  const rawBox = document.getElementById('pmRawInput');
+  if (rawBox) {
+    try { const d = localStorage.getItem('pm_draft'); if (d && !rawBox.value) rawBox.value = d; } catch (_) {}
+    rawBox.addEventListener('input', () => { try { localStorage.setItem('pm_draft', rawBox.value); } catch (_) {} });
+    rawBox.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); resolveAddresses(); } });
+  }
   if (btnEn) btnEn.addEventListener('click', () => switchPmLanguage('en'));
   if (btnKh) btnKh.addEventListener('click', () => switchPmLanguage('kh'));
 
@@ -293,7 +328,7 @@ async function lookupNcddCodeForNames(province, district, commune, village) {
   if (!query) return null;
   
   try {
-    const res = await fetch(`/api/ncdd/search?q=${encodeURIComponent(query)}&limit=5`);
+    const res = await pmFetch(`/api/ncdd/search?q=${encodeURIComponent(query)}&limit=5`);
     if (res.ok) {
       const list = await res.json();
       if (list && list.length > 0) {
@@ -329,6 +364,7 @@ async function resolveAddresses() {
   }
 
   pmRunBtn.disabled = true;
+  const pmRunLabel = pmRunBtn.textContent;   // restore the (translated) label when finished
   pmRunBtn.textContent = 'Resolving...';
   body.innerHTML = '';
 
@@ -367,7 +403,8 @@ async function resolveAddresses() {
   updatePmStats();
 
   // Resolve all rows in parallel
-  const resolvePromises = pmRows.map(async (row) => {
+  let pmDone = 0;
+  const resolveOne = async (row) => {
     try {
       const query = row.rawText;
       const normQ = normalizeKhmer(query).toLowerCase();
@@ -398,7 +435,7 @@ async function resolveAddresses() {
 
       // 1. Primary NCDD Search
       const ncddUrl = `/api/ncdd/search?q=${encodeURIComponent(query)}&limit=15`;
-      const ncddRes = await fetch(ncddUrl);
+      const ncddRes = await pmFetch(ncddUrl);
       let ncddData = [];
       if (ncddRes.ok) {
         ncddData = await ncddRes.json();
@@ -469,7 +506,7 @@ async function resolveAddresses() {
         const keywords = cleanAndExtractKeywords(query);
         for (const kw of keywords) {
           if (kw === query) continue;
-          const ncddResKw = await fetch(`/api/ncdd/search?q=${encodeURIComponent(kw)}&limit=10`);
+          const ncddResKw = await pmFetch(`/api/ncdd/search?q=${encodeURIComponent(kw)}&limit=10`);
           if (ncddResKw.ok) {
             const ncddDataKw = await ncddResKw.json();
             ncddDataKw.forEach(item => {
@@ -545,7 +582,7 @@ async function resolveAddresses() {
       if (uniqueCandidates.length === 0) {
         // 4a. Try smart-find API first (uses entity extraction + full pipeline)
         try {
-          const sfRes = await fetch(`/api/smart-find?q=${encodeURIComponent(query)}`);
+          const sfRes = await pmFetch(`/api/smart-find?q=${encodeURIComponent(query)}`);
           if (sfRes.ok) {
             const sfData = await sfRes.json();
             if (sfData.found_coords && sfData.found_coords.lat && sfData.found_coords.lng) {
@@ -582,7 +619,7 @@ async function resolveAddresses() {
 
         // 4b. Try Google geocode as last resort
         const geocodeQuery = query + ', Cambodia';
-        const geoRes = await fetch(`/api/google-geocode?q=${encodeURIComponent(geocodeQuery)}`);
+        const geoRes = await pmFetch(`/api/google-geocode?q=${encodeURIComponent(geocodeQuery)}`);
         if (geoRes.ok) {
           const geoData = await geoRes.json();
           if (geoData.type === 'multiple' && geoData.results && geoData.results.length > 0) {
@@ -672,13 +709,19 @@ async function resolveAddresses() {
       row.status = 'not-found';
     }
     renderPmRow(row.index);
-  });
+    pmDone++;
+    pmRunBtn.textContent = `Resolving ${pmDone} / ${pmRows.length}…`;
+    updatePmStats();
+  };
 
-  await Promise.all(resolvePromises);
+  // At most 5 rows at a time: pasting 200 lines no longer fires ~600 requests at once (which hit the server's rate limit)
+  await pmPool(pmRows, 5, resolveOne);
   
   pmRunBtn.disabled = false;
-  pmRunBtn.textContent = '⚡ Resolve Addresses';
-  
+  pmRunBtn.textContent = pmRunLabel;
+  const pmPlotBtn = document.getElementById('pmPlotBtn');
+  const pmExportBtn = document.getElementById('pmExportBtn');
+
   const hasExact = pmRows.some(r => r.status === 'exact' && r.lat && r.lng);
   if (pmPlotBtn) pmPlotBtn.disabled = !hasExact;
   if (pmExportBtn) pmExportBtn.disabled = pmRows.length === 0;
@@ -801,7 +844,7 @@ async function geocodeRow(rowIndex) {
 
   try {
     const query = row.rawText + ', Cambodia';
-    const res = await fetch(`/api/google-geocode?q=${encodeURIComponent(query)}`);
+    const res = await pmFetch(`/api/google-geocode?q=${encodeURIComponent(query)}`);
     if (!res.ok) throw new Error('Geocode failed');
     const data = await res.json();
 

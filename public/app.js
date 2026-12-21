@@ -454,7 +454,7 @@ const selectedMarketIcon = L.divIcon({
   const startTime = Date.now();
   initMap();
   setupThemeSwitcher();
-  await loadClientData();
+  await loadClientData({ background: true });
   await loadStats();
   setupEventListeners();
   setupLabelsControl();
@@ -468,7 +468,7 @@ const selectedMarketIcon = L.divIcon({
 
   // Enforce a minimum of 4 seconds loading screen for branding & training presentation stability
   const elapsed = Date.now() - startTime;
-  const minWait = 1200;
+  const minWait = 250;
   if (elapsed < minWait) {
     await new Promise(resolve => setTimeout(resolve, minWait - elapsed));
   }
@@ -630,7 +630,11 @@ async function adminFetch(url, options = {}) {
   return res;
 }
 
-async function loadClientData() {
+// Resolves when routes/markets/search indexes are built. Startup only waits for the branches (enough to show the map),
+// the heavier ~1 MB of market data is finished in the background; anything that searches awaits this first.
+let marketDataReady = Promise.resolve();
+
+async function loadClientData({ background = false } = {}) {
   // Start ALL data downloads at once (was a slow one-after-another waterfall) and
   // let the browser cache them (removed the ?t=Date.now() cache-buster).
   const _dl = {
@@ -668,6 +672,7 @@ async function loadClientData() {
     console.error('❌ Failed to load client branches database:', err);
   }
 
+  const loadRest = async () => {
   // 2. Fetch routes
   try {
     clientRoutes = await _dl.routes.then(r => {
@@ -792,6 +797,13 @@ async function loadClientData() {
   } catch (e) {
     console.error('Failed to load client-side search datasets:', e);
   }
+  };
+
+  if (background) {
+    marketDataReady = loadRest().then(() => { try { loadStats(); } catch (_) {} });
+    return;
+  }
+  await loadRest();
 }
 
 function clientGetKhmerStoreName(storeName) {
@@ -1235,6 +1247,7 @@ function cachedJson(url) {
 
 let _acSeq = 0;
 async function showAutocomplete(q) {
+  await marketDataReady;
   const _mySeq = ++_acSeq;
   try {
     if (!q) {
@@ -2129,6 +2142,7 @@ function haversine(lat1, lon1, lat2, lon2) {
  * Search Like Google & Include Nearby Branches Logic
  */
 async function runSmartFind() {
+  await marketDataReady;
   const rawQ = searchInput.value.trim();
   const q = cleanSearchQuery(rawQ) || rawQ;
 
