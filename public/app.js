@@ -188,6 +188,23 @@ function applyDeepLink() {
   }
 }
 
+// Open a pin's popup once the map has finished flying to it and the (clustered) pin is actually on the map.
+// (A fixed 1.2 s timer fired too early on slower phones, so the popup never appeared.)
+function openMarkerPopupWhenReady(marker) {
+  let done = false;
+  const open = () => {
+    if (done) return; done = true;
+    try { markerClusterGroup.zoomToShowLayer(marker, () => marker.openPopup()); } catch (_) { marker.openPopup(); }
+  };
+  map.once('moveend', () => setTimeout(open, 150));
+  setTimeout(open, 2500);   // fallback if the map was already there and never moves
+}
+
+// On phones the search/results live in a full-screen drawer; close it when the user picks a branch so the map shows
+function closeMobileDrawerIfOpen() {
+  if (window.innerWidth <= 768 && typeof window.closeMobileDrawer === 'function') window.closeMobileDrawer();
+}
+
 // Copy to Clipboard Utility
 function copyToClipboard(text, element) {
   if (!text) return;
@@ -2905,10 +2922,11 @@ function renderResultsList(results, isNearbyList = false, targetTitle = null, ta
         document.querySelectorAll('.location-card').forEach(c => c.classList.remove('selected'));
         targetCard.classList.add('selected');
         if (targetLoc.latitude && targetLoc.longitude) {
+          closeMobileDrawerIfOpen();   // phone: reveal the map instead of making the user tap ✕
           map.flyTo([targetLoc.latitude, targetLoc.longitude], 17, { animate: true, duration: 1.2 });
           const am = activeMarkers.find(m => String(m.id) === 'target_loc' || String(m.id) === String(targetLoc.id));
           if (am) {
-            setTimeout(() => am.marker.openPopup(), 1200);
+            openMarkerPopupWhenReady(am.marker);
           }
         }
       });
@@ -2969,10 +2987,11 @@ function renderResultsList(results, isNearbyList = false, targetTitle = null, ta
       } else {
         // If it is already a nearby Post Office or branch, just fly to it on map!
         if (r.latitude && r.longitude) {
+          closeMobileDrawerIfOpen();   // phone: reveal the map instead of making the user tap ✕
           map.flyTo([r.latitude, r.longitude], 17, { animate: true, duration: 1.2 });
           const am = activeMarkers.find(m => String(m.id) === String(r.id));
           if (am) {
-            setTimeout(() => am.marker.openPopup(), 1200);
+            openMarkerPopupWhenReady(am.marker);
           }
         }
       }
