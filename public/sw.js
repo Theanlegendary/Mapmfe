@@ -3,14 +3,14 @@
 // Caches core app shell for offline/fast load. Data APIs always go network-first.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CACHE_NAME = 'metfone-express-v3.4.7';
+const CACHE_NAME = 'metfone-express-v3.5.0';
 
 // App shell files to pre-cache on install
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/style.css?v=3.1.7',
-  '/app.js?v=3.4.9',
+  '/app.js?v=3.5.0',
   '/icon-192.png',
   '/icon-512.png',
   '/manifest.json',

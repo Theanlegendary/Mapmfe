@@ -1073,6 +1073,8 @@ function showAllPOsInProvince(province) {
   if (bounds.isValid()) {
     map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
   }
+  // On phones, pull the sheet down so the province's pins are visible (the list stays one swipe away)
+  expandMobileDrawer('sheet-peeking');
 }
 
 function clientTranslateKhmerToEnglish(query) {

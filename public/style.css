@@ -1550,10 +1550,7 @@ strong {
     display: none !important;
   }
 
-  /* Show welcome state on mobile when sheet is expanded/peeking */
-  #stateWelcome {
-    display: flex !important;
-  }
+  /* (welcome panel visibility is controlled by showState(); a forced display here kept it on top of results) */
 
   /* Hide search remark on mobile */
   .search-remark {
