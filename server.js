@@ -39,6 +39,41 @@ app.use((req, res, next) => {
 });
 app.use(express.json());
 
+// ── Response size cap ──
+// Each market record can carry 30KB+ of nearby-branch lists (10km AND 12km, same data twice).
+// Search/auto-pick/smart-find responses keep only the nearest N per record (default 10).
+// Clients that need everything pass ?nearby_limit=0. Totals stay available via total_nearby_branches_12km.
+const NEARBY_KEYS = ['nearby_branches_12km', 'nearby_branches_10km'];
+function capNearby(node, n, depth = 0) {
+  if (depth > 4 || node === null || typeof node !== 'object') return node;
+  if (Array.isArray(node)) return node.map(x => capNearby(x, n, depth + 1));
+  let out = node;
+  for (const k of Object.keys(node)) {
+    const v = node[k];
+    if (NEARBY_KEYS.includes(k) && Array.isArray(v)) {
+      if (v.length > n) {
+        if (out === node) out = { ...node };
+        out[k] = v.slice(0, n);
+        out.nearby_truncated = true;
+      }
+    } else if (v !== null && typeof v === 'object') {
+      const c = capNearby(v, n, depth + 1);
+      if (c !== v) { if (out === node) out = { ...node }; out[k] = c; }
+    }
+  }
+  return out;
+}
+const CAPPED_PATHS = new Set(['/api/search', '/api/auto-pick', '/api/smart-find']);
+app.use((req, res, next) => {
+  if (!CAPPED_PATHS.has(req.path)) return next();
+  const raw = req.query.nearby_limit;
+  const n = raw === undefined ? 10 : parseInt(raw, 10);
+  if (!(n > 0)) return next(); // nearby_limit=0 (or invalid) -> full, unchanged payload
+  const send = res.json.bind(res);
+  res.json = (body) => send(capNearby(body, Math.min(n, 100)));
+  next();
+});
+
 const staticOpts = {
   etag: true,
   setHeaders(res, filePath) {
