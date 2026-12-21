@@ -23,6 +23,162 @@ window.addEventListener('appinstalled', () => {
   console.log('[PWA] App installed successfully');
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Staff helpers: tap-to-call phone, directions, near-me (GPS), shareable links
+// ─────────────────────────────────────────────────────────────────────────────
+const _initialParams = new URLSearchParams(location.search); // read BEFORE the UI resets the URL
+
+function formatPhone(raw) {
+  const d = String(raw || '').replace(/\D/g, '');
+  if (d.length === 10) return d.replace(/(\d{4})(\d{3})(\d{3})/, '$1 $2 $3');
+  if (d.length === 9)  return d.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
+  return d;
+}
+
+function _validLatLng(lat, lng) {
+  lat = parseFloat(lat); lng = parseFloat(lng);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+}
+
+// Google Maps turn-by-turn from the user's current position to the destination
+function directionsUrl(lat, lng) {
+  const c = _validLatLng(lat, lng);
+  return c ? `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}&travelmode=driving` : '';
+}
+
+const _actionBtnStyle = 'display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:700; text-decoration:none; line-height:1.2;';
+
+// Row with 📞 tap-to-call (if the record has a phone) and 🧭 Directions
+function poActionsRowHtml(r) {
+  const digits = String((r && r.phone_number) || '').replace(/\D/g, '');
+  const phone = digits.length >= 8 && digits.length <= 12
+    ? `<a href="tel:${digits}" onclick="event.stopPropagation()" title="Call this branch" style="${_actionBtnStyle} background:#ecfdf5; color:#047857; border:1.5px solid #a7f3d0;">📞 ${formatPhone(digits)}</a>` : '';
+  const dUrl = directionsUrl(r && r.latitude, r && r.longitude);
+  const dir = dUrl
+    ? `<a href="${dUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Directions from my location" style="${_actionBtnStyle} background:#eff6ff; color:#1d4ed8; border:1.5px solid #bfdbfe;">🧭 Directions</a>` : '';
+  return (phone || dir) ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">${phone}${dir}</div>` : '';
+}
+
+function showMiniToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed; bottom:28px; left:50%; transform:translateX(-50%); background:#1e293b; color:#fff; font-size:13px; font-weight:600; padding:10px 18px; border-radius:50px; box-shadow:0 8px 24px rgba(0,0,0,.25); z-index:99998; opacity:0; transition:opacity .25s;';
+  document.body.appendChild(t);
+  requestAnimationFrame(() => { t.style.opacity = '1'; });
+  setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2200);
+}
+
+// Keep the address bar in sync with the current search so it can be shared
+function updateShareUrl(params) {
+  try {
+    const qs = new URLSearchParams();
+    Object.entries(params || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+    const url = location.pathname + (qs.toString() ? '?' + qs.toString() : '');
+    history.replaceState(null, '', url);
+  } catch (_) { /* history API unavailable: ignore */ }
+}
+
+function updateShareUrlForLocation(loc) {
+  if (!loc) return;
+  const c = _validLatLng(loc.latitude, loc.longitude);
+  if (!c) return;
+  const cur = new URLSearchParams(location.search).get('q');
+  if (cur && searchInput && cur === searchInput.value.trim()) return; // a text-search link is already set
+  const name = loc.market || loc.store_name || loc.village || loc.commune || '';
+  updateShareUrl({ ll: `${c.lat.toFixed(6)},${c.lng.toFixed(6)}`, n: String(name).slice(0, 80) });
+}
+
+async function shareCurrentLink() {
+  if (!location.search) {
+    showMiniToast('Search or pick a location first, then share it');
+    return;
+  }
+  const url = location.href;
+  if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+    try { await navigator.share({ title: 'Metfone Express Grid', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try {
+    if (navigator.clipboard) await navigator.clipboard.writeText(url);
+    else copyToClipboard(url);
+    showMiniToast('🔗 Link copied');
+  } catch (_) { showMiniToast('Could not copy link'); }
+}
+
+// Jump to raw coordinates and list the nearest post offices (same flow as typing GPS coordinates)
+function goToCoordinates(lat, lng, label) {
+  const c = _validLatLng(lat, lng);
+  if (!c) return;
+  const name = label || `GPS Coordinates: ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
+  searchInput.value = `${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}`;
+  clearBtn.style.display = 'block';
+  closeAutocomplete();
+  const selectedLoc = {
+    id: 'target_' + Date.now(),
+    market: name,
+    latitude: c.lat,
+    longitude: c.lng,
+    province: 'GPS Location',
+    district: '',
+    google_maps_url: `https://www.google.com/maps?q=${c.lat},${c.lng}`
+  };
+  selectLocationAndFindNearbyPOs(selectedLoc, [selectedLoc]);
+}
+
+function findNearMe() {
+  if (!navigator.geolocation) {
+    customAlert('This browser does not support GPS location.', 'Near me');
+    return;
+  }
+  showMiniToast('📍 Finding your location…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude, longitude, accuracy } = pos.coords;
+    if (!(latitude >= 9.5 && latitude <= 15.0 && longitude >= 102.0 && longitude <= 108.0)) {
+      customAlert('Your current location appears to be outside Cambodia, so there are no branches to show.', 'Near me');
+      return;
+    }
+    goToCoordinates(latitude, longitude, `My location (±${Math.round(accuracy)} m)`);
+  }, err => {
+    const msg = err && err.code === 1
+      ? 'Location permission was denied. Allow location access for this site in your browser settings, then try again.'
+      : 'Could not get your location. Check that GPS is on and try again.';
+    customAlert(msg, 'Near me');
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+}
+
+function setupStaffMapControls() {
+  const ctl = L.control({ position: 'topright' });
+  ctl.onAdd = () => {
+    const box = L.DomUtil.create('div', 'leaflet-bar staff-map-controls');
+    box.innerHTML =
+      '<a href="#" id="nearMeBtn" role="button" title="Near me: find the closest branches using GPS" aria-label="Near me">📍</a>' +
+      '<a href="#" id="shareLinkBtn" role="button" title="Copy / share link to this search" aria-label="Share link">🔗</a>';
+    L.DomEvent.disableClickPropagation(box);
+    L.DomEvent.on(box.querySelector('#nearMeBtn'), 'click', e => { L.DomEvent.preventDefault(e); findNearMe(); });
+    L.DomEvent.on(box.querySelector('#shareLinkBtn'), 'click', e => { L.DomEvent.preventDefault(e); shareCurrentLink(); });
+    return box;
+  };
+  ctl.addTo(map);
+}
+
+// Open a shared link: ?q=<search text> or ?ll=<lat,lng>&n=<name>
+function applyDeepLink() {
+  const ll = _initialParams.get('ll');
+  const q = (_initialParams.get('q') || '').trim().slice(0, 200);
+  if (ll) {
+    const [la, lo] = ll.split(',');
+    const c = _validLatLng(la, lo);
+    if (c && c.lat >= 9.5 && c.lat <= 15 && c.lng >= 102 && c.lng <= 108) {
+      goToCoordinates(c.lat, c.lng, (_initialParams.get('n') || '').trim().slice(0, 80) || null);
+      return;
+    }
+  }
+  if (q) {
+    searchInput.value = q;
+    clearBtn.style.display = 'block';
+    runSmartFind();
+  }
+}
+
 // Copy to Clipboard Utility
 function copyToClipboard(text, element) {
   if (!text) return;
@@ -312,7 +468,7 @@ const selectedMarketIcon = L.divIcon({
 
   // Enforce a minimum of 4 seconds loading screen for branding & training presentation stability
   const elapsed = Date.now() - startTime;
-  const minWait = 4000;
+  const minWait = 1200;
   if (elapsed < minWait) {
     await new Promise(resolve => setTimeout(resolve, minWait - elapsed));
   }
@@ -326,6 +482,7 @@ const selectedMarketIcon = L.divIcon({
       overlay.style.display = 'none';
     }, 500);
   }
+  applyDeepLink();
 })();
 
 // Initialize Leaflet Map
@@ -343,21 +500,26 @@ function initMap() {
     bounceAtZoomLimits: false
   }).setView([12.5657, 104.9910], 7.5);
 
-  tileLayers.voyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · Metfone Smart Grid',
-    subdomains: 'abcd',
+  // Basemaps. Carto's raster tiles now return an "API KEY REQUIRED" watermark, so use key-free sources:
+  // OpenStreetMap (standard map) and Esri (light/dark gray canvases). Esri gray tiles end at z16 -> upscale beyond.
+  const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Metfone Smart Grid';
+  const ESRI_ATTR = 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, OpenStreetMap contributors · Metfone Smart Grid';
+
+  tileLayers.voyager = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: OSM_ATTR,
+    maxNativeZoom: 19,
     maxZoom: 20
   });
 
-  tileLayers.dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · Metfone Smart Grid',
-    subdomains: 'abcd',
+  tileLayers.dark = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    attribution: ESRI_ATTR,
+    maxNativeZoom: 16,
     maxZoom: 20
   });
 
-  tileLayers.positron = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · Metfone Smart Grid',
-    subdomains: 'abcd',
+  tileLayers.positron = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+    attribution: ESRI_ATTR,
+    maxNativeZoom: 16,
     maxZoom: 20
   });
 
@@ -379,6 +541,7 @@ function initMap() {
     showCoverageOnHover: false
   }).addTo(map);
   vectorLayerGroup = L.layerGroup().addTo(map);
+  setupStaffMapControls();
 
   // Auto invalidate size on window resize for dynamic mobile/desktop transitions
   let resizeTimeout;
@@ -1614,6 +1777,7 @@ async function runSearch(page = 1) {
 // Select a market, village, commune, or district and find its nearest Post Offices (within 30km)
 // With Mushroom Network (Dashed Lines & Popup List) + Close Zoom!
 async function selectLocationAndFindNearbyPOs(selectedLoc, allMatchedLocs, fly = true) {
+  updateShareUrlForLocation(selectedLoc);
   if (!selectedLoc) return;
 
   // Ensure latitude & longitude exist and are numeric
@@ -1836,7 +2000,7 @@ async function selectLocationAndFindNearbyPOs(selectedLoc, allMatchedLocs, fly =
           <p style="color: var(--metfone-red); font-weight: 800; font-size: 13px; margin-top: 6px; background: #fef2f2; padding: 4px 8px; border-radius: 6px; border: 1px solid #fecaca; display: inline-block;">
             📡 Distance: ${formatDistance(po.distance_km)} ${isNearestBranch ? ' (TRULY NEAREST)' : ''}
           </p>
-          <a class="popup-gmaps-link" href="${po.google_maps_url || `https://www.google.com/maps?q=${po.latitude},${po.longitude}`}" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+          ${poActionsRowHtml(po)}<a class="popup-gmaps-link" href="${po.google_maps_url || `https://www.google.com/maps?q=${po.latitude},${po.longitude}`}" target="_blank" rel="noopener">Open in Google Maps ↗</a>
         </div>
       `;
       marker.bindPopup(popupContent);
@@ -1979,6 +2143,7 @@ async function runSmartFind() {
   }
 
   addRecentSearch(q);
+  updateShareUrl({ q: rawQ });
   showState('loading');
   expandMobileDrawer('sheet-expanded');
   closeAutocomplete();
@@ -2636,6 +2801,7 @@ function renderResultsList(results, isNearbyList = false, targetTitle = null, ta
                 📍 ${escHtml((r.province_kh && r.province) ? r.province + ' · ' + r.province_kh : r.province || r.province_kh || '')}
               </span>
             </div>
+            ${poActionsRowHtml(r)}
           </div>
         </div>
         <div style="display:flex; flex-direction:column; align-items:center; gap:8px; flex-shrink:0;">
@@ -2704,7 +2870,7 @@ function renderMapMarkers(results) {
         <div class="popup-divider"></div>
         <p class="popup-addr">${getPopupAddressHtml(r)}</p>
         ${r.distance_km != null ? `<p style="color: var(--metfone-red); font-weight: 700; margin-top: 4px;">📡 ចំងាយ Distance: ${formatDistance(r.distance_km)}</p>` : ''}
-        <a class="popup-gmaps-link" href="${r.google_maps_url || `https://www.google.com/maps?q=${r.latitude},${r.longitude}`}" target="_blank" rel="noopener">Open in Google Maps ↗</a>
+        ${poActionsRowHtml(r)}<a class="popup-gmaps-link" href="${r.google_maps_url || `https://www.google.com/maps?q=${r.latitude},${r.longitude}`}" target="_blank" rel="noopener">Open in Google Maps ↗</a>
       </div>
     `;
 
@@ -2951,6 +3117,7 @@ function showState(state) {
   }
 
   if (state === 'welcome') {
+    updateShareUrl({});
     renderWelcomeHintChips();
   }
 }

@@ -2874,3 +2874,7 @@ input:checked + .slider:before {
     text-align: center;
   }
 }
+
+/* Staff map controls: Near me + Share link */
+.staff-map-controls a { font-size: 16px; line-height: 30px; width: 30px; height: 30px; text-align: center; cursor: pointer; text-decoration: none; }
+.staff-map-controls a:hover { background: #fef2f2; }

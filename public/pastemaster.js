@@ -30,10 +30,10 @@ function initMap() {
     attributionControl: true
   }).setView([12.5657, 104.9910], 7); // Center Cambodia
   
-  // Voyager base layer
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: 'abcd',
+  // Base layer (key-free OpenStreetMap; Carto raster tiles now require an API key)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxNativeZoom: 19,
     maxZoom: 20
   }).addTo(pmMap);
   
