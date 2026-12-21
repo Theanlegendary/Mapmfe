@@ -4,9 +4,92 @@
     {
       "src": "server.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "public/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "data/pickup_branches.json",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "data/routes.json",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "data/famous_markets.json",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
+    {
+      "src": "/data/(pickup_branches|routes|famous_markets)\\.json",
+      "dest": "/data/$1.json",
+      "headers": {
+        "cache-control": "public, max-age=300, s-maxage=86400",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "geolocation=(self), camera=(), microphone=()"
+      }
+    },
+    {
+      "src": "/",
+      "dest": "/public/index.html",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "geolocation=(self), camera=(), microphone=()"
+      }
+    },
+    {
+      "src": "/(app\\.js|style\\.css)",
+      "dest": "/public/$1",
+      "headers": {
+        "cache-control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "geolocation=(self), camera=(), microphone=()"
+      }
+    },
+    {
+      "src": "/sw\\.js",
+      "dest": "/public/sw.js",
+      "headers": {
+        "cache-control": "public, max-age=0, must-revalidate",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "geolocation=(self), camera=(), microphone=()",
+        "service-worker-allowed": "/"
+      }
+    },
+    {
+      "src": "/(favicon\\.png|icon-192\\.png|icon-512\\.png|manifest\\.json|robots\\.txt|sitemap\\.xml)",
+      "dest": "/public/$1",
+      "headers": {
+        "cache-control": "public, max-age=86400, s-maxage=86400",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "geolocation=(self), camera=(), microphone=()"
+      }
+    },
+    {
+      "src": "/images/(.*)",
+      "dest": "/public/images/$1",
+      "headers": {
+        "cache-control": "public, max-age=604800, s-maxage=604800",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "permissions-policy": "geolocation=(self), camera=(), microphone=()"
+      }
+    },
     {
       "src": "/(.*)",
       "dest": "server.js"
