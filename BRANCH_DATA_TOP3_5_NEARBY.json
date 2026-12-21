@@ -190,10 +190,6 @@
         "distance_km": 9.44
       },
       {
-        "store_name": "Hub vùng HUBBAT01",
-        "distance_km": 10.75
-      },
-      {
         "store_name": "Banteay Neang",
         "distance_km": 11.6
       }
@@ -1258,10 +1254,6 @@
         "distance_km": 5.19
       },
       {
-        "store_name": "Hub vùng HUBBAT01",
-        "distance_km": 6.2
-      },
-      {
         "store_name": "Ta Pung",
         "distance_km": 12.36
       },
@@ -1288,10 +1280,6 @@
       {
         "store_name": "Ta Pung",
         "distance_km": 0.64
-      },
-      {
-        "store_name": "Hub vùng HUBBAT01",
-        "distance_km": 8.26
       },
       {
         "store_name": "Ou Ta Ki",
@@ -1830,10 +1818,6 @@
         "distance_km": 0.64
       },
       {
-        "store_name": "Hub vùng HUBBAT01",
-        "distance_km": 7.63
-      },
-      {
         "store_name": "Ou Ta Ki",
         "distance_km": 11.69
       },
@@ -1992,38 +1976,6 @@
       {
         "store_name": "Sdau",
         "distance_km": 0
-      }
-    ]
-  },
-  {
-    "store_code": "HUBBAT01",
-    "store_name": "Hub vùng HUBBAT01",
-    "province_en": "Battambang",
-    "province_kh": "បាត់ដំបង",
-    "district_en": "Battambang",
-    "district_kh": "បាត់ដំបង",
-    "latitude": 13.33826181253044,
-    "longitude": 103.0832144967726,
-    "top_3_5_nearby_branches": [
-      {
-        "store_name": "Hub vùng HUBBAT01",
-        "distance_km": 0
-      },
-      {
-        "store_name": "Boeng Pring",
-        "distance_km": 6.2
-      },
-      {
-        "store_name": "Ta Pung",
-        "distance_km": 7.63
-      },
-      {
-        "store_name": "Ta Pung",
-        "distance_km": 8.26
-      },
-      {
-        "store_name": "Phnum Touch",
-        "distance_km": 10.75
       }
     ]
   },
@@ -6712,34 +6664,6 @@
     ]
   },
   {
-    "store_code": "HUBKRA01",
-    "store_name": "Hub vùng HUBKRA01",
-    "province_en": "Kratie",
-    "province_kh": "ក្រចេះ",
-    "district_en": "Kratie",
-    "district_kh": "ក្រចេះ",
-    "latitude": 11.60057282320601,
-    "longitude": 105.7085677384363,
-    "top_3_5_nearby_branches": [
-      {
-        "store_name": "Hub vùng HUBKRA01",
-        "distance_km": 0
-      },
-      {
-        "store_name": "Kranhung",
-        "distance_km": 5.73
-      },
-      {
-        "store_name": "Kamchay Mear",
-        "distance_km": 6.38
-      },
-      {
-        "store_name": "Smaong Khang Cheung",
-        "distance_km": 12.84
-      }
-    ]
-  },
-  {
     "store_code": "KRAA001",
     "store_name": "Sambok",
     "province_en": "Kratie",
@@ -7447,10 +7371,6 @@
       },
       {
         "store_name": "Samraong",
-        "distance_km": 0.24
-      },
-      {
-        "store_name": "Samraong",
         "distance_km": 0.81
       }
     ]
@@ -7503,35 +7423,7 @@
       },
       {
         "store_name": "Samraong",
-        "distance_km": 0.61
-      },
-      {
-        "store_name": "Samraong",
         "distance_km": 0.81
-      }
-    ]
-  },
-  {
-    "store_code": "ODDS001",
-    "store_name": "Samraong",
-    "province_en": "Oddar Meanchey",
-    "province_kh": "ឧត្តរមានជ័យ",
-    "district_en": "Samraong",
-    "district_kh": "សំរោង",
-    "latitude": 14.17525,
-    "longitude": 103.5071667,
-    "top_3_5_nearby_branches": [
-      {
-        "store_name": "Samraong",
-        "distance_km": 0
-      },
-      {
-        "store_name": "Samraong",
-        "distance_km": 0.24
-      },
-      {
-        "store_name": "Samraong",
-        "distance_km": 0.61
       }
     ]
   },
@@ -10654,10 +10546,6 @@
         "distance_km": 10
       },
       {
-        "store_name": "Hub vùng HUBKRA01",
-        "distance_km": 12.84
-      },
-      {
         "store_name": "Dangkao 02",
         "distance_km": 13.4
       }
@@ -10704,10 +10592,6 @@
       {
         "store_name": "Kranhung",
         "distance_km": 0
-      },
-      {
-        "store_name": "Hub vùng HUBKRA01",
-        "distance_km": 5.73
       },
       {
         "store_name": "Smaong Khang Cheung",
@@ -11432,10 +11316,6 @@
       {
         "store_name": "Kamchay Mear",
         "distance_km": 0
-      },
-      {
-        "store_name": "Hub vùng HUBKRA01",
-        "distance_km": 6.38
       },
       {
         "store_name": "Kranhung",
@@ -13236,26 +13116,6 @@
     ]
   },
   {
-    "store_code": "HUBSIE001",
-    "store_name": "Hub vùng HUBSIE001",
-    "province_en": "Siem Reap",
-    "province_kh": "សៀមរាប",
-    "district_en": "Siem Reap",
-    "district_kh": "សៀមរាប",
-    "latitude": 13.66321698331083,
-    "longitude": 104.2234763258576,
-    "top_3_5_nearby_branches": [
-      {
-        "store_name": "Hub vùng HUBSIE001",
-        "distance_km": 0
-      },
-      {
-        "store_name": "Svay Leu",
-        "distance_km": 12.79
-      }
-    ]
-  },
-  {
     "store_code": "SIEA001",
     "store_name": "Svay Leu",
     "province_en": "Siemreap",
@@ -13272,10 +13132,6 @@
       {
         "store_name": "Ballang",
         "distance_km": 12.14
-      },
-      {
-        "store_name": "Hub vùng HUBSIE001",
-        "distance_km": 12.79
       }
     ]
   },
@@ -13948,38 +13804,6 @@
     ]
   },
   {
-    "store_code": "HUBSIH01",
-    "store_name": "Hub vùng HUBSIH01",
-    "province_en": "Preah Sihanouk",
-    "province_kh": "ព្រះសីហនុ",
-    "district_en": "Preah Sihanouk",
-    "district_kh": "ព្រះសីហនុ",
-    "latitude": 10.72425540436019,
-    "longitude": 103.8113340931852,
-    "top_3_5_nearby_branches": [
-      {
-        "store_name": "Hub vùng HUBSIH01",
-        "distance_km": 0
-      },
-      {
-        "store_name": "Veal Renh",
-        "distance_km": 1.78
-      },
-      {
-        "store_name": "Cheung Kou",
-        "distance_km": 3.38
-      },
-      {
-        "store_name": "Andoung Thma",
-        "distance_km": 5.55
-      },
-      {
-        "store_name": "Prey Nob",
-        "distance_km": 10.99
-      }
-    ]
-  },
-  {
     "store_code": "SIHA001",
     "store_name": "Tumnob Rolok",
     "province_en": "Preah Sihanouk",
@@ -14118,10 +13942,6 @@
         "distance_km": 5.47
       },
       {
-        "store_name": "Hub vùng HUBSIH01",
-        "distance_km": 5.55
-      },
-      {
         "store_name": "Cheung Kou",
         "distance_km": 8.72
       }
@@ -14140,10 +13960,6 @@
       {
         "store_name": "Cheung Kou",
         "distance_km": 0
-      },
-      {
-        "store_name": "Hub vùng HUBSIH01",
-        "distance_km": 3.38
       },
       {
         "store_name": "Veal Renh",
@@ -14308,10 +14124,6 @@
       {
         "store_name": "Veal Renh",
         "distance_km": 0
-      },
-      {
-        "store_name": "Hub vùng HUBSIH01",
-        "distance_km": 1.78
       },
       {
         "store_name": "Andoung Thma",

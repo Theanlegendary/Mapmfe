@@ -1125,21 +1125,6 @@
     "status": "In effect"
   },
   {
-    "no": 76,
-    "store_code": "HUBBAT01",
-    "store_name": "Hub vùng HUBBAT01",
-    "province_kh": "Battambang",
-    "district_en": "Hub vùng HUBBAT01",
-    "district_kh": "Hub vùng HUBBAT01",
-    "commune_kh": "Hub vùng HUBBAT01",
-    "commune_code": "",
-    "latitude": 13.338261812530442,
-    "longitude": 103.08321449677263,
-    "phone": "",
-    "type": "Regional Warehouse",
-    "status": "Out of effect"
-  },
-  {
     "no": 77,
     "store_code": "HZ3P01",
     "store_name": "Head Office Z3",
@@ -3645,21 +3630,6 @@
     "status": "In effect"
   },
   {
-    "no": 244,
-    "store_code": "HUBKRA01",
-    "store_name": "Hub vùng HUBKRA01",
-    "province_kh": "Kratie",
-    "district_en": "Hub vùng HUBKRA01",
-    "district_kh": "Hub vùng HUBKRA01",
-    "commune_kh": "Hub vùng HUBKRA01",
-    "commune_code": "",
-    "latitude": 11.600572823206011,
-    "longitude": 105.70856773843626,
-    "phone": "",
-    "type": "Regional Warehouse",
-    "status": "Out of effect"
-  },
-  {
     "no": 245,
     "store_code": "HZ5P01",
     "store_name": "Head office Z5",
@@ -4273,21 +4243,6 @@
     "phone": "0979520168",
     "type": "Post office",
     "status": "In effect"
-  },
-  {
-    "no": 286,
-    "store_code": "ODDS001",
-    "store_name": "Samraong",
-    "province_kh": "បន្ទាយមានជ័យ",
-    "district_en": "Ou Chrov",
-    "district_kh": "អូរជ្រៅ",
-    "commune_kh": "សំរោង",
-    "commune_code": "010505",
-    "latitude": 14.17525,
-    "longitude": 103.5071667,
-    "phone": "",
-    "type": "Post office",
-    "status": "Out of effect"
   },
   {
     "no": 287,
@@ -7125,21 +7080,6 @@
     "status": "In effect"
   },
   {
-    "no": 477,
-    "store_code": "HUBSIE001",
-    "store_name": "Hub vùng HUBSIE001",
-    "province_kh": "ព្រៃវែង",
-    "district_en": "Prey Veng",
-    "district_kh": "ព្រៃវែង",
-    "commune_kh": "ជើងទឹក",
-    "commune_code": "141002",
-    "latitude": 13.663216983310829,
-    "longitude": 104.22347632585762,
-    "phone": "",
-    "type": "Regional Warehouse",
-    "status": "Out of effect"
-  },
-  {
     "no": 478,
     "store_code": "HZ2P01",
     "store_name": "Head Office Z2",
@@ -7588,21 +7528,6 @@
     "phone": "",
     "type": "Transportation Team/ Delivery Team/ Shipping Team",
     "status": "In effect"
-  },
-  {
-    "no": 508,
-    "store_code": "HUBSIH01",
-    "store_name": "Hub vùng HUBSIH01",
-    "province_kh": "កណ្តាល",
-    "district_en": "Kandal Stueng",
-    "district_kh": "កណ្ដាលស្ទឹង",
-    "commune_kh": "ជើងកើប",
-    "commune_code": "080105",
-    "latitude": 10.72425540436019,
-    "longitude": 103.81133409318521,
-    "phone": "",
-    "type": "Regional Warehouse",
-    "status": "Out of effect"
   },
   {
     "no": 509,

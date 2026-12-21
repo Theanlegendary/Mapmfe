@@ -1050,20 +1050,6 @@
     "top_english_keywords_pipe": "DVCZ2 | Vehicle Team Z2 | Banan | 020104"
   },
   {
-    "no": 76,
-    "store_code": "HUBBAT01",
-    "store_name": "Hub vùng HUBBAT01",
-    "province_kh": "battambang",
-    "district_en": "Hub vùng HUBBAT01",
-    "district_kh": "hub vùng hubbat01",
-    "commune_kh": "hub vùng hubbat01",
-    "commune_code": "",
-    "latitude": 13.338261812530442,
-    "longitude": 103.08321449677263,
-    "top_english_keywords_count": 2,
-    "top_english_keywords_pipe": "HUBBAT01 | Hub vùng HUBBAT01"
-  },
-  {
     "no": 77,
     "store_code": "HZ3P01",
     "store_name": "Head Office Z3",
@@ -3402,20 +3388,6 @@
     "top_english_keywords_pipe": "KOHS001 | Smach Mean Chey | Khemara Phoumin | 090401"
   },
   {
-    "no": 244,
-    "store_code": "HUBKRA01",
-    "store_name": "Hub vùng HUBKRA01",
-    "province_kh": "kratie",
-    "district_en": "Hub vùng HUBKRA01",
-    "district_kh": "hub vùng hubkra01",
-    "commune_kh": "hub vùng hubkra01",
-    "commune_code": "",
-    "latitude": 11.600572823206011,
-    "longitude": 105.70856773843626,
-    "top_english_keywords_count": 2,
-    "top_english_keywords_pipe": "HUBKRA01 | Hub vùng HUBKRA01"
-  },
-  {
     "no": 245,
     "store_code": "HZ5P01",
     "store_name": "Head office Z5",
@@ -3988,20 +3960,6 @@
     "longitude": 103.511342,
     "top_english_keywords_count": 5,
     "top_english_keywords_pipe": "ODDP001 | Samraong | Ou Chrov | 010505 | psar samraong central market"
-  },
-  {
-    "no": 286,
-    "store_code": "ODDS001",
-    "store_name": "Samraong",
-    "province_kh": "បន្ទាយមានជ័យ",
-    "district_en": "Ou Chrov",
-    "district_kh": "អូរជ្រៅ",
-    "commune_kh": "សំរោង",
-    "commune_code": "010505",
-    "latitude": 14.17525,
-    "longitude": 103.5071667,
-    "top_english_keywords_count": 5,
-    "top_english_keywords_pipe": "ODDS001 | Samraong | Ou Chrov | 010505 | psar samraong central market"
   },
   {
     "no": 287,
@@ -6650,20 +6608,6 @@
     "top_english_keywords_pipe": "ROTS003 | Boeng Kansaeng | Ban Lung | 160204 | psar banlung central market | setra supermarket"
   },
   {
-    "no": 477,
-    "store_code": "HUBSIE001",
-    "store_name": "Hub vùng HUBSIE001",
-    "province_kh": "ព្រៃវែង",
-    "district_en": "Prey Veng",
-    "district_kh": "ព្រៃវែង",
-    "commune_kh": "ជើងទឹក",
-    "commune_code": "141002",
-    "latitude": 13.663216983310829,
-    "longitude": 104.22347632585762,
-    "top_english_keywords_count": 4,
-    "top_english_keywords_pipe": "HUBSIE001 | Hub vùng HUBSIE001 | Prey Veng | 141002"
-  },
-  {
     "no": 478,
     "store_code": "HZ2P01",
     "store_name": "Head Office Z2",
@@ -7082,20 +7026,6 @@
     "longitude": "",
     "top_english_keywords_count": 4,
     "top_english_keywords_pipe": "DVCZ4 | Vehicle Team Z4 | Banan | 020104"
-  },
-  {
-    "no": 508,
-    "store_code": "HUBSIH01",
-    "store_name": "Hub vùng HUBSIH01",
-    "province_kh": "កណ្តាល",
-    "district_en": "Kandal Stueng",
-    "district_kh": "កណ្ដាលស្ទឹង",
-    "commune_kh": "ជើងកើប",
-    "commune_code": "080105",
-    "latitude": 10.72425540436019,
-    "longitude": 103.81133409318521,
-    "top_english_keywords_count": 5,
-    "top_english_keywords_pipe": "HUBSIH01 | Hub vùng HUBSIH01 | Kandal Stueng | 080105 | phsar thmei"
   },
   {
     "no": 509,

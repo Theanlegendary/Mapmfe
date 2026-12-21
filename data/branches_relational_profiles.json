@@ -2078,28 +2078,6 @@
     "location_refs": []
   },
   {
-    "store_code": "HUBBAT01",
-    "store_name": "Hub vùng HUBBAT01",
-    "province_kh": "battambang",
-    "district_en": "Hub vùng HUBBAT01",
-    "district_kh": "hub vùng hubbat01",
-    "commune_kh": "hub vùng hubbat01",
-    "commune_code": "",
-    "latitude": 13.338261812530442,
-    "longitude": 103.08321449677263,
-    "location_refs_count": 8,
-    "location_refs": [
-      "LOC_0787",
-      "LOC_0374",
-      "LOC_0100",
-      "LOC_1219",
-      "LOC_0072",
-      "LOC_0801",
-      "LOC_0378",
-      "LOC_0350"
-    ]
-  },
-  {
     "store_code": "HZ3P01",
     "store_name": "Head Office Z3",
     "province_kh": "battambang",
@@ -8675,29 +8653,6 @@
     ]
   },
   {
-    "store_code": "HUBKRA01",
-    "store_name": "Hub vùng HUBKRA01",
-    "province_kh": "kratie",
-    "district_en": "Hub vùng HUBKRA01",
-    "district_kh": "hub vùng hubkra01",
-    "commune_kh": "hub vùng hubkra01",
-    "commune_code": "",
-    "latitude": 11.600572823206011,
-    "longitude": 105.70856773843626,
-    "location_refs_count": 9,
-    "location_refs": [
-      "LOC_0119",
-      "LOC_1258",
-      "LOC_1257",
-      "LOC_0239",
-      "LOC_0550",
-      "LOC_0473",
-      "LOC_1260",
-      "LOC_0290",
-      "LOC_1259"
-    ]
-  },
-  {
     "store_code": "HZ5P01",
     "store_name": "Head office Z5",
     "province_kh": "កំពង់ស្ពឺ",
@@ -9969,24 +9924,6 @@
     "commune_code": "010505",
     "latitude": 14.171544,
     "longitude": 103.511342,
-    "location_refs_count": 4,
-    "location_refs": [
-      "LOC_0092",
-      "LOC_1335",
-      "LOC_0684",
-      "LOC_0148"
-    ]
-  },
-  {
-    "store_code": "ODDS001",
-    "store_name": "Samraong",
-    "province_kh": "បន្ទាយមានជ័យ",
-    "district_en": "Ou Chrov",
-    "district_kh": "អូរជ្រៅ",
-    "commune_kh": "សំរោង",
-    "commune_code": "010505",
-    "latitude": 14.17525,
-    "longitude": 103.5071667,
     "location_refs_count": 4,
     "location_refs": [
       "LOC_0092",
@@ -43916,19 +43853,6 @@
     ]
   },
   {
-    "store_code": "HUBSIE001",
-    "store_name": "Hub vùng HUBSIE001",
-    "province_kh": "ព្រៃវែង",
-    "district_en": "Prey Veng",
-    "district_kh": "ព្រៃវែង",
-    "commune_kh": "ជើងទឹក",
-    "commune_code": "141002",
-    "latitude": 13.663216983310829,
-    "longitude": 104.22347632585762,
-    "location_refs_count": 0,
-    "location_refs": []
-  },
-  {
     "store_code": "HZ2P01",
     "store_name": "Head Office Z2",
     "province_kh": "ភ្នំពេញ",
@@ -45240,25 +45164,6 @@
     "longitude": "",
     "location_refs_count": 0,
     "location_refs": []
-  },
-  {
-    "store_code": "HUBSIH01",
-    "store_name": "Hub vùng HUBSIH01",
-    "province_kh": "កណ្តាល",
-    "district_en": "Kandal Stueng",
-    "district_kh": "កណ្ដាលស្ទឹង",
-    "commune_kh": "ជើងកើប",
-    "commune_code": "080105",
-    "latitude": 10.72425540436019,
-    "longitude": 103.81133409318521,
-    "location_refs_count": 5,
-    "location_refs": [
-      "LOC_1298",
-      "LOC_1311",
-      "LOC_0333",
-      "LOC_0503",
-      "LOC_0311"
-    ]
   },
   {
     "store_code": "SIHA001",

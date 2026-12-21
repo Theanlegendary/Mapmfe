@@ -74,7 +74,6 @@ BATS006,Bavel,Bavel,090929939,BAT,Battambang,Battambang,Post office,In effect,13
 BATS007,Moung,Moung,0885676516,BAT,Battambang,Battambang,Post office,In effect,12.775514,103.447784,BATS007 | Moung | Moung | 0885676516 | BAT | Battambang | Battambang
 BATS008,Sdau,Sdau,,BAT,Battambang,Battambang,Post office,In effect,12.5333,102.5826,BATS008 | Sdau | Sdau | BAT | Battambang | Battambang
 DVCZ2,Vehicle Team Z2,Vehicle Team Z2,,BAT,Battambang,Battambang,Transportation Team/ Delivery Team/ Shipping Team,In effect,,,DVCZ2 | Vehicle Team Z2 | Vehicle Team Z2 | BAT | Battambang | Battambang
-HUBBAT01,Hub vùng HUBBAT01,Hub vùng HUBBAT01,,BAT,Battambang,Battambang,Regional Warehouse,Out of effect,13.338261812530442,103.08321449677263,HUBBAT01 | Hub vùng HUBBAT01 | Hub vùng HUBBAT01 | BAT | Battambang | Battambang
 HZ3P01,Head Office Z3,Head Office Z3,,BAT,Battambang,Battambang,Phòng ban,In effect,,,HZ3P01 | Head Office Z3 | Head Office Z3 | BAT | Battambang | Battambang
 KVBAT01,Kho vùng BAT,Kho vùng BAT,,BAT,Battambang,Battambang,Regional Warehouse,Out of effect,,,KVBAT01 | Kho vùng BAT | Kho vùng BAT | BAT | Battambang | Battambang
 CHAA001,Peam Prathnuoh,Peam Prathnuoh,0888664145,CHA,Kampong Cham,Kampong Cham,Authorized Dealer/ Authorized Agent,In effect,11.892662,105.428499,CHAA001 | Peam Prathnuoh | Peam Prathnuoh | 0888664145 | CHA | Kampong Cham | Kampong Cham
@@ -242,7 +241,6 @@ KOHA011,Kong deab,Kong deab,068845698,KOH,Koh Kong,Koh Kong,Authorized Dealer/ A
 KOHA012,Cham Yeam,Cham Yeam,0319993899,KOH,Koh Kong,Koh Kong,Authorized Dealer/ Authorized Agent,In effect,11.383526,102.5550684,KOHA012 | Cham Yeam | Cham Yeam | 0319993899 | KOH | Koh Kong | Koh Kong
 KOHP001,Khemmeakrakphumin,Khemmeakrakphumin,0975942942,KOH,Koh Kong,Koh Kong,Post office,In effect,11.61075,102.978804,KOHP001 | Khemmeakrakphumin | Khemmeakrakphumin | 0975942942 | KOH | Koh Kong | Koh Kong
 KOHS001,Smach Mean Chey,Smach Mean Chey,0972920124,KOH,Koh Kong,Koh Kong,Post office,In effect,11.6154,102.98474,KOHS001 | Smach Mean Chey | Smach Mean Chey | 0972920124 | KOH | Koh Kong | Koh Kong
-HUBKRA01,Hub vùng HUBKRA01,Hub vùng HUBKRA01,,KRA,Kratie,Kratie,Regional Warehouse,Out of effect,11.600572823206011,105.70856773843626,HUBKRA01 | Hub vùng HUBKRA01 | Hub vùng HUBKRA01 | KRA | Kratie | Kratie
 HZ5P01,Head office Z5,Head office Z5,,KRA,Kratie,Kratie,Phòng ban,In effect,,,HZ5P01 | Head office Z5 | Head office Z5 | KRA | Kratie | Kratie
 KRAA001,Sambok,Sambok,0972626765,KRA,Kratie,Kratie,Authorized Dealer/ Authorized Agent,In effect,12.5903,106.0265,KRAA001 | Sambok | Sambok | 0972626765 | KRA | Kratie | Kratie
 KRAA003,Chhloung,Chhloung,0976111877,KRA,Kratie,Kratie,Authorized Dealer/ Authorized Agent,In effect,12.252597,105.977067,KRAA003 | Chhloung | Chhloung | 0976111877 | KRA | Kratie | Kratie
@@ -284,7 +282,6 @@ ODDA006,Samraong,Samraong,0719000048,ODD,Otdar Meanchey,Otdar Meanchey,Authorize
 ODDA007,Chong Kal,Chong Kal,066772668,ODD,Otdar Meanchey,Otdar Meanchey,Authorized Dealer/ Authorized Agent,In effect,13.961066,103.572905,ODDA007 | Chong Kal | Chong Kal | 066772668 | ODD | Otdar Meanchey | Otdar Meanchey
 ODDA008,Kouk Mon,Kouk Mon,068819868,ODD,Otdar Meanchey,Otdar Meanchey,Authorized Dealer/ Authorized Agent,In effect,14.161922,103.288798,ODDA008 | Kouk Mon | Kouk Mon | 068819868 | ODD | Otdar Meanchey | Otdar Meanchey
 ODDP001,Samraong,Samraong,0979520168,ODD,Otdar Meanchey,Otdar Meanchey,Post office,In effect,14.171544,103.511342,ODDP001 | Samraong | Samraong | 0979520168 | ODD | Otdar Meanchey | Otdar Meanchey
-ODDS001,Samraong,Samraong,,ODD,Otdar Meanchey,Otdar Meanchey,Post office,Out of effect,14.17525,103.5071667,ODDS001 | Samraong | Samraong | ODD | Otdar Meanchey | Otdar Meanchey
 ODDS002,Anlung Veaeng,Anlung Veaeng,0717751736,ODD,Otdar Meanchey,Otdar Meanchey,Post office,In effect,14.230011,104.0781543,ODDS002 | Anlung Veaeng | Anlung Veaeng | 0717751736 | ODD | Otdar Meanchey | Otdar Meanchey
 ODDTEST,Otdar Meanchey,Otdar Meanchey,,ODD,Otdar Meanchey,Otdar Meanchey,Post office,Out of effect,,,ODDTEST | Otdar Meanchey | Otdar Meanchey | ODD | Otdar Meanchey | Otdar Meanchey
 PAIA001,Pailin,Pailin,0977186678,PAI,Pailin,Pailin,Authorized Dealer/ Authorized Agent,In effect,12.857257,102.604963,PAIA001 | Pailin | Pailin | 0977186678 | PAI | Pailin | Pailin
@@ -474,7 +471,6 @@ ROTP001,Ratanakiri,Ratanakiri,0972959859,ROT,Ratanak Kiri,Ratanak Kiri,Post offi
 ROTS001,Labansiek,Labansiek,0975330962,ROT,Ratanak Kiri,Ratanak Kiri,Post office,In effect,13.7367,106.9864,ROTS001 | Labansiek | Labansiek | 0975330962 | ROT | Ratanak Kiri | Ratanak Kiri
 ROTS002,La Minh,La Minh,0977773839,ROT,Ratanak Kiri,Ratanak Kiri,Post office,In effect,13.686,107.2169,ROTS002 | La Minh | La Minh | 0977773839 | ROT | Ratanak Kiri | Ratanak Kiri
 ROTS003,Boeng Kansaeng,Boeng Kansaeng,0315555236,ROT,Ratanak Kiri,Ratanak Kiri,Post office,In effect,13.7451,106.9894,ROTS003 | Boeng Kansaeng | Boeng Kansaeng | 0315555236 | ROT | Ratanak Kiri | Ratanak Kiri
-HUBSIE001,Hub vùng HUBSIE001,Hub vùng HUBSIE001,,SIE,Siem Reap,Siem Reap,Regional Warehouse,Out of effect,13.663216983310829,104.22347632585762,HUBSIE001 | Hub vùng HUBSIE001 | Hub vùng HUBSIE001 | SIE | Siem Reap | Siem Reap
 HZ2P01,Head Office Z2,Head Office Z2,,SIE,Siem Reap,Siem Reap,Phòng ban,In effect,,,HZ2P01 | Head Office Z2 | Head Office Z2 | SIE | Siem Reap | Siem Reap
 SIEA001,Svay Leu,Svay Leu,0979053555,SIE,Siem Reap,Siem Reap,Authorized Dealer/ Authorized Agent,In effect,13.551747,104.252698,SIEA001 | Svay Leu | Svay Leu | 0979053555 | SIE | Siem Reap | Siem Reap
 SIEA002,Puok 01,Puok 01,0975481444,SIE,Siem Reap,Siem Reap,Authorized Dealer/ Authorized Agent,In effect,13.400147,103.79594,SIEA002 | Puok 01 | Puok 01 | 0975481444 | SIE | Siem Reap | Siem Reap
@@ -505,7 +501,6 @@ SIES001,Kouk Chak,Kouk Chak,0888552626,SIE,Siem Reap,Siem Reap,Post office,In ef
 SIES002,Siem Reab,Siem Reab,066660093,SIE,Siem Reap,Siem Reap,Post office,In effect,13.359275,103.854515,SIES002 | Siem Reab | Siem Reab | 066660093 | SIE | Siem Reap | Siem Reap
 SIES003,Dam Daek,Dam Daek,0974545556,SIE,Siem Reap,Siem Reap,Post office,In effect,13.244512,104.124204,SIES003 | Dam Daek | Dam Daek | 0974545556 | SIE | Siem Reap | Siem Reap
 DVCZ4,Vehicle Team Z4,Vehicle Team Z4,,SIH,Sihanoukville,Sihanoukville,Transportation Team/ Delivery Team/ Shipping Team,In effect,,,DVCZ4 | Vehicle Team Z4 | Vehicle Team Z4 | SIH | Sihanoukville | Sihanoukville
-HUBSIH01,Hub vùng HUBSIH01,Hub vùng HUBSIH01,,SIH,Sihanoukville,Sihanoukville,Regional Warehouse,Out of effect,10.72425540436019,103.81133409318521,HUBSIH01 | Hub vùng HUBSIH01 | Hub vùng HUBSIH01 | SIH | Sihanoukville | Sihanoukville
 SIHA001,Tumnob Rolok,Tumnob Rolok,0314000700,SIH,Sihanoukville,Sihanoukville,Authorized Dealer/ Authorized Agent,In effect,10.737428,103.624233,SIHA001 | Tumnob Rolok | Tumnob Rolok | 0314000700 | SIH | Sihanoukville | Sihanoukville
 SIHA002,Boeng Ta Prum,Boeng Ta Prum,0713337606,SIH,Sihanoukville,Sihanoukville,Authorized Dealer/ Authorized Agent,In effect,10.573382,103.773205,SIHA002 | Boeng Ta Prum | Boeng Ta Prum | 0713337606 | SIH | Sihanoukville | Sihanoukville
 SIHA003,Ou Oknha Heng,Ou Oknha Heng,0887253325,SIH,Sihanoukville,Sihanoukville,Authorized Dealer/ Authorized Agent,In effect,10.589629,103.763962,SIHA003 | Ou Oknha Heng | Ou Oknha Heng | 0887253325 | SIH | Sihanoukville | Sihanoukville

@@ -133,10 +133,12 @@ async function rebuild() {
       continue;
     }
 
-    // Filter rule 3: Purge test / inactive placeholder entries (e.g. TEST = MAPBCCS, marked "Out of effect" in the master sheet)
-    if (/(^|[^A-Z])TEST$/i.test(storeCode)) {
+    // Filter rule 3: Purge test entries and records marked "Out of effect" in the master sheet
+    // (TEST = MAPBCCS; HUB* = regional warehouses, not customer pickup points; ODDS001 = closed Samraong post office)
+    const EXCLUDED_CODES = new Set(['HUBBAT01', 'HUBKRA01', 'HUBSIE001', 'HUBSIH01', 'ODDS001']);
+    if (EXCLUDED_CODES.has(storeCode) || /(^|[^A-Z])TEST$/i.test(storeCode)) {
       missingCoordsCount++;
-      console.log(`❌ REMOVED (Test entry): ${storeCode} - ${storeName}`);
+      console.log(`❌ REMOVED (Test / out-of-effect entry): ${storeCode} - ${storeName}`);
       continue;
     }
 

@@ -1152,22 +1152,6 @@
     "google_maps_url": "https://www.google.com/maps?q=12.5333,102.5826"
   },
   {
-    "id": "po_HUBBAT01",
-    "store_code": "HUBBAT01",
-    "store_name": "Hub vùng HUBBAT01",
-    "branch_id": "HUBBAT01",
-    "market": "Hub vùng HUBBAT01",
-    "province": "Battambang",
-    "province_en": "Battambang",
-    "province_kh": "បាត់ដំបង",
-    "district_en": "Battambang",
-    "district_kh": "បាត់ដំបង",
-    "phone_number": "",
-    "latitude": 13.33826181253044,
-    "longitude": 103.0832144967726,
-    "google_maps_url": "https://www.google.com/maps?q=13.33826181253044,103.0832144967726"
-  },
-  {
     "id": "po_CHAA001",
     "store_code": "CHAA001",
     "store_name": "Peam Prathnuoh",
@@ -3648,22 +3632,6 @@
     "google_maps_url": "https://www.google.com/maps?q=11.6154,102.98474"
   },
   {
-    "id": "po_HUBKRA01",
-    "store_code": "HUBKRA01",
-    "store_name": "Hub vùng HUBKRA01",
-    "branch_id": "HUBKRA01",
-    "market": "Hub vùng HUBKRA01",
-    "province": "Kratie",
-    "province_en": "Kratie",
-    "province_kh": "ក្រចេះ",
-    "district_en": "Kratie",
-    "district_kh": "ក្រចេះ",
-    "phone_number": "",
-    "latitude": 11.60057282320601,
-    "longitude": 105.7085677384363,
-    "google_maps_url": "https://www.google.com/maps?q=11.60057282320601,105.7085677384363"
-  },
-  {
     "id": "po_KRAA001",
     "store_code": "KRAA001",
     "store_name": "Sambok",
@@ -4222,22 +4190,6 @@
     "latitude": 14.171544,
     "longitude": 103.511342,
     "google_maps_url": "https://www.google.com/maps?q=14.171544,103.511342"
-  },
-  {
-    "id": "po_ODDS001",
-    "store_code": "ODDS001",
-    "store_name": "Samraong",
-    "branch_id": "ODDS001",
-    "market": "Samraong",
-    "province": "Oddar Meanchey",
-    "province_en": "Oddar Meanchey",
-    "province_kh": "ឧត្តរមានជ័យ",
-    "district_en": "Samraong",
-    "district_kh": "សំរោង",
-    "phone_number": "",
-    "latitude": 14.17525,
-    "longitude": 103.5071667,
-    "google_maps_url": "https://www.google.com/maps?q=14.17525,103.5071667"
   },
   {
     "id": "po_ODDS002",
@@ -7344,22 +7296,6 @@
     "google_maps_url": "https://www.google.com/maps?q=13.7451,106.9894"
   },
   {
-    "id": "po_HUBSIE001",
-    "store_code": "HUBSIE001",
-    "store_name": "Hub vùng HUBSIE001",
-    "branch_id": "HUBSIE001",
-    "market": "Hub vùng HUBSIE001",
-    "province": "Siem Reap",
-    "province_en": "Siem Reap",
-    "province_kh": "សៀមរាប",
-    "district_en": "Siem Reap",
-    "district_kh": "សៀមរាប",
-    "phone_number": "",
-    "latitude": 13.66321698331083,
-    "longitude": 104.2234763258576,
-    "google_maps_url": "https://www.google.com/maps?q=13.66321698331083,104.2234763258576"
-  },
-  {
     "id": "po_SIEA001",
     "store_code": "SIEA001",
     "store_name": "Svay Leu",
@@ -7790,22 +7726,6 @@
     "latitude": 13.244512,
     "longitude": 104.124204,
     "google_maps_url": "https://www.google.com/maps?q=13.244512,104.124204"
-  },
-  {
-    "id": "po_HUBSIH01",
-    "store_code": "HUBSIH01",
-    "store_name": "Hub vùng HUBSIH01",
-    "branch_id": "HUBSIH01",
-    "market": "Hub vùng HUBSIH01",
-    "province": "Preah Sihanouk",
-    "province_en": "Preah Sihanouk",
-    "province_kh": "ព្រះសីហនុ",
-    "district_en": "Preah Sihanouk",
-    "district_kh": "ព្រះសីហនុ",
-    "phone_number": "",
-    "latitude": 10.72425540436019,
-    "longitude": 103.8113340931852,
-    "google_maps_url": "https://www.google.com/maps?q=10.72425540436019,103.8113340931852"
   },
   {
     "id": "po_SIHA001",
