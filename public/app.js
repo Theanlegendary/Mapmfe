@@ -74,6 +74,7 @@ function updateShareUrl(params) {
   try {
     const qs = new URLSearchParams();
     Object.entries(params || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') qs.set(k, v); });
+    if (typeof activeTypeFilter !== 'undefined' && activeTypeFilter) qs.set('type', activeTypeFilter);   // branch-type filter is part of the link
     const url = location.pathname + (qs.toString() ? '?' + qs.toString() : '');
     history.replaceState(null, '', url);
   } catch (_) { /* history API unavailable: ignore */ }
@@ -165,6 +166,13 @@ function setupStaffMapControls() {
 function applyDeepLink() {
   const ll = _initialParams.get('ll');
   const q = (_initialParams.get('q') || '').trim().slice(0, 200);
+  // ?type=Agent | Showroom | Post Office  (filter only, or combined with q / ll)
+  const linkType = ['Post Office', 'Agent', 'Showroom'].includes(_initialParams.get('type')) ? _initialParams.get('type') : '';
+  if (linkType) {
+    if (!ll && !q) { setTypeFilter(linkType); return; }
+    activeTypeFilter = linkType;
+    document.querySelectorAll('#typeFilter .type-chip').forEach(c => c.classList.toggle('active', c.dataset.type === linkType));
+  }
   if (ll) {
     const [la, lo] = ll.split(',');
     const c = _validLatLng(la, lo);
@@ -1100,6 +1108,7 @@ function showBranchesOfType(type) {
 
 function setTypeFilter(type) {
   activeTypeFilter = type || '';
+  try { const u = new URL(location.href); if (activeTypeFilter) u.searchParams.set('type', activeTypeFilter); else u.searchParams.delete('type'); history.replaceState(null, '', u.pathname + u.search); } catch (_) {}
   document.querySelectorAll('#typeFilter .type-chip').forEach(c => c.classList.toggle('active', c.dataset.type === activeTypeFilter));
   const hasResults = document.querySelectorAll('#resultsList .location-card[data-type]').length > 0;
   if (activeTypeFilter && !hasResults) {

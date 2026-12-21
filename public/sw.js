@@ -10,7 +10,7 @@ const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/style.css?v=3.1.7',
-  '/app.js?v=3.6.1',
+  '/app.js?v=3.6.2',
   '/icon-192.png',
   '/icon-512.png',
   '/manifest.json',
