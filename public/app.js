@@ -489,9 +489,10 @@ const selectedMarketIcon = L.divIcon({
 function initMap() {
   map = L.map('map', {
     zoomControl: false,
-    maxBounds: L.latLngBounds([8.5, 101.0], [16.0, 109.0]),
-    maxBoundsViscosity: 0.2, // Ultra-light boundary viscosity for effortless smooth zooming
-    minZoom: 5.5,
+    // Keep the view on Cambodia (branches span 10.4-14.4N, 102.4-107.4E) so neighbouring countries stay mostly out of sight.
+    maxBounds: L.latLngBounds([9.9, 101.9], [15.1, 108.2]),
+    maxBoundsViscosity: 0.85, // firm edge: it pushes back instead of letting the map drift away
+    minZoom: 6.25,
     zoomSnap: 0.25,          // Sub-pixel smooth zoom steps
     zoomDelta: 0.5,           // Fast responsive zoom steps
     wheelPxPerZoomLevel: 60,  // Smooth mouse wheel zoom speed
@@ -539,6 +540,17 @@ function initMap() {
   // Set default active layer
   tileLayers.voyager.addTo(map);
   activeTileLayer = tileLayers.voyager;
+
+  // Don't let people zoom out past Cambodia: minimum zoom = the zoom at which the allowed area just fits the window
+  const CAMBODIA_BOUNDS = map.options.maxBounds;
+  const fitMinZoom = () => {
+    if (!map) return;
+    const z = Math.max(5.5, map.getBoundsZoom(CAMBODIA_BOUNDS, false));
+    map.setMinZoom(z);
+    if (map.getZoom() < z) map.setZoom(z, { animate: false });
+  };
+  fitMinZoom();
+  map.on('resize', fitMinZoom); // fires whenever the map's size changes (window resize, sidebar drag, mobile sheet)
 
   L.control.zoom({ position: 'topright' }).addTo(map);
   markerClusterGroup = L.markerClusterGroup({
