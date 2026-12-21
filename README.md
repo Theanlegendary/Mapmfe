@@ -124,3 +124,17 @@ node tests/test_search_regression.js
 * Public write endpoints (`/api/learn-location`, `/api/confirm-pick`) are validated (Cambodia bounds, length caps) and rate-limited.
 * Rate limits are per IP and per server instance. CORS allows only the production site, same-origin and localhost (`ALLOWED_ORIGINS` adds more).
 * The Google Maps short-link resolver only follows `https` Google hosts (prevents server-side request forgery).
+
+---
+
+## 🔄 Updating branch data from a TMS export
+
+```
+node scripts/rebuild_branches_from_official_excel.js [METFONE_SERVICE_POINTS_LOCATIONS_<date>.xlsx] [--dry-run] [--adopt-export]
+```
+
+* Reads the TMS **All** sheet and updates `data/pickup_branches.json` and `data/pickup_branches_with_keywords.json`.
+* Removes **Out of effect** and internal/test entries, adds new **In effect** points with valid coordinates, normalises province names, and auto-fixes swapped latitude/longitude. Corrupt coordinates are skipped (new points) or ignored (existing points keep their location).
+* The export has **no phone numbers**: existing phone numbers are preserved, new points start empty.
+* By default existing names/locations are **kept** and differences are only listed for review; add `--adopt-export` to let the export overwrite them. Always run `--dry-run` first.
+* With no path given, the newest `METFONE_SERVICE_POINTS_LOCATIONS_*.xlsx` in the project root or Desktop is used.
