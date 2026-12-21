@@ -12,6 +12,7 @@ const spatialIndexer = require('./lib/spatial_branch_indexer');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
+const _normKhmerCache = new Map(); // memo for normalizeKhmer (declared early: used during startup)
 
 // ── Middleware ──
 app.use(cors());
@@ -912,7 +913,17 @@ function convertArabicToKhmerDigits(str) {
 }
 
 /** Check if a route matches a free-text query (Unicode normalized and case-insensitive) */
+// PERF: normalizeKhmer runs ~10 regex passes and is called per-row per-request; memoize it.
 function normalizeKhmer(str) {
+  if (!str) return "";
+  const cached = _normKhmerCache.get(str);
+  if (cached !== undefined) return cached;
+  const out = _normalizeKhmerRaw(str);
+  if (_normKhmerCache.size > 50000) _normKhmerCache.clear();
+  _normKhmerCache.set(str, out);
+  return out;
+}
+function _normalizeKhmerRaw(str) {
   if (!str) return "";
   let normalized = str.normalize("NFC").toLowerCase().trim();
   normalized = normalized.replace(/\u178E\u17D2\u178F/g, "\u178E\u17D2\u178A"); // ណ + ្ត -> ណ + ្ដ
@@ -1038,6 +1049,18 @@ function findLevenshteinMatches(query, dataset, maxMatches = 5) {
     .map(m => m.item);
 }
 
+// PERF: building a Fuse index is expensive. Reuse one per (tag, scope) while the dataset is unchanged.
+const _fuseCache = new Map();
+function cachedFuse(tag, scope, dataset, options) {
+  const key = tag + '|' + scope;
+  const hit = _fuseCache.get(key);
+  const last = dataset.length - 1;
+  if (hit && hit.len === dataset.length && hit.first === dataset[0] && hit.last === dataset[last]) return hit.fuse;
+  const fuse = new Fuse(dataset, options);
+  _fuseCache.set(key, { len: dataset.length, first: dataset[0], last: dataset[last], fuse });
+  return fuse;
+}
+
 app.get('/api/search', (req, res) => {
   const { q = '', branch_id, province, district, limit = 20, page = 1, type } = req.query;
 
@@ -1095,7 +1118,7 @@ app.get('/api/search', (req, res) => {
       // Fuzzy matches as fallback — capture fuse scores for confidence computation
       let fuzzyMatches = [];
       if (exactMatches.length < 15) {
-        const tempFuse = new Fuse(dataset, {
+        const tempFuse = cachedFuse('mkt', [province,district,branch_id].join('|'), dataset, {
           keys: [
             { name: 'market', weight: 0.5 },
             { name: 'market_kh', weight: 0.5 }
@@ -1176,7 +1199,7 @@ app.get('/api/search', (req, res) => {
       // Fuzzy matches as fallback
       let fuzzyMatches = [];
       if (exactMatches.length < 15) {
-        const tempFuse = new Fuse(dataset, {
+        const tempFuse = cachedFuse('br', [province,district,branch_id].join('|'), dataset, {
           keys: [
             { name: 'store_code', weight: 0.3 },
             { name: 'store_name', weight: 0.4 },
@@ -1292,7 +1315,7 @@ app.get('/api/auto-pick', (req, res) => {
   // Fuzzy fallback with score capture
   const fuseScoreMap = {};
   if (results.length < 10) {
-    const tempFuse = new Fuse(dataset, {
+    const tempFuse = cachedFuse('mktB', [province,district].join('|'), dataset, {
       keys: [
         { name: 'market', weight: 0.5 },
         { name: 'market_kh', weight: 0.5 },
