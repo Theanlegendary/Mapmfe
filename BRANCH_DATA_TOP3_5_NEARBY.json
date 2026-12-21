@@ -9804,10 +9804,6 @@
       {
         "store_name": "Nirouth",
         "distance_km": 1.65
-      },
-      {
-        "store_name": "MAPBCCS",
-        "distance_km": 2.14
       }
     ]
   },
@@ -10352,38 +10348,6 @@
       {
         "store_name": "Chaom Chau Ti Muoy 02",
         "distance_km": 1.26
-      }
-    ]
-  },
-  {
-    "store_code": "TEST",
-    "store_name": "MAPBCCS",
-    "province_en": "Phnom Penh",
-    "province_kh": "ភ្នំពេញ",
-    "district_en": "Chamkar Mon",
-    "district_kh": "ចំការមន",
-    "latitude": 11.55094,
-    "longitude": 104.93591,
-    "top_3_5_nearby_branches": [
-      {
-        "store_name": "MAPBCCS",
-        "distance_km": 0
-      },
-      {
-        "store_name": "Phsar Thmei Ti Bei Phum 3",
-        "distance_km": 2.08
-      },
-      {
-        "store_name": "Chbar Ampov",
-        "distance_km": 2.14
-      },
-      {
-        "store_name": "Boeng Keng Kang",
-        "distance_km": 2.23
-      },
-      {
-        "store_name": "Phsar Thmei Ti Bei",
-        "distance_km": 2.25
       }
     ]
   },

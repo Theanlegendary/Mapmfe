@@ -5664,22 +5664,6 @@
     "google_maps_url": "https://www.google.com/maps?q=11.532598,104.870151"
   },
   {
-    "id": "po_TEST",
-    "store_code": "TEST",
-    "store_name": "MAPBCCS",
-    "branch_id": "TEST",
-    "market": "MAPBCCS",
-    "province": "Phnom Penh",
-    "province_en": "Phnom Penh",
-    "province_kh": "ភ្នំពេញ",
-    "district_en": "Chamkar Mon",
-    "district_kh": "ចំការមន",
-    "phone_number": "0314930000",
-    "latitude": 11.55094,
-    "longitude": 104.93591,
-    "google_maps_url": "https://www.google.com/maps?q=11.55094,104.93591"
-  },
-  {
     "id": "po_PRE040",
     "store_code": "PRE040",
     "store_name": "Pea REANG",

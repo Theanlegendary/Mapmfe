@@ -5640,21 +5640,6 @@
     "status": "In effect"
   },
   {
-    "no": 377,
-    "store_code": "TEST",
-    "store_name": "MAPBCCS",
-    "province_kh": "Phnom Penh Branch",
-    "district_en": "MAPBCCS",
-    "district_kh": "MAPBCCS",
-    "commune_kh": "MAPBCCS",
-    "commune_code": "",
-    "latitude": 11.55094,
-    "longitude": 104.93591,
-    "phone": "0314930000",
-    "type": "Authorized Dealer/ Authorized Agent",
-    "status": "Out of effect"
-  },
-  {
     "no": 378,
     "store_code": "PREA001",
     "store_name": "Prey Pnov 01",

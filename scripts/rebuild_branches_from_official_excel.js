@@ -133,6 +133,13 @@ async function rebuild() {
       continue;
     }
 
+    // Filter rule 3: Purge test / inactive placeholder entries (e.g. TEST = MAPBCCS, marked "Out of effect" in the master sheet)
+    if (/(^|[^A-Z])TEST$/i.test(storeCode)) {
+      missingCoordsCount++;
+      console.log(`❌ REMOVED (Test entry): ${storeCode} - ${storeName}`);
+      continue;
+    }
+
     if (lat < 8.0 || lat > 16.0 || lng < 101.0 || lng > 108.0) {
       invalidBoundsCount++;
       console.log(`❌ REMOVED (Out of Bounds): ${storeCode} - ${storeName} [Lat: ${lat}, Lng: ${lng}]`);
