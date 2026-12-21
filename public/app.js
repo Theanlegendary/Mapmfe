@@ -511,6 +511,13 @@ function initMap() {
     maxZoom: 20
   });
 
+  // Esri World Street Map: key-free, labels in English (OSM above uses each country's own language, e.g. Thai over the border)
+  tileLayers.street = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    attribution: ESRI_ATTR,
+    maxNativeZoom: 19,
+    maxZoom: 20
+  });
+
   tileLayers.dark = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
     attribution: ESRI_ATTR,
     maxNativeZoom: 16,

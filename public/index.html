@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
   <!-- Custom Smart Metfone CSS -->
-  <link rel="stylesheet" href="style.css?v=3.3.0" />
+  <link rel="stylesheet" href="style.css?v=3.4.3" />
   <style>
     @keyframes pulse-overlay {
       0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(220, 38, 38, 0.45); }
@@ -264,8 +264,11 @@
 
       <!-- Floating Map style switcher -->
       <div class="map-theme-switcher">
-        <button class="theme-btn active" data-theme="voyager">
+        <button class="theme-btn active" data-theme="voyager" title="OpenStreetMap: local-language labels (Khmer in Cambodia)">
           <span class="theme-icon"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: inherit; display: inline-block; vertical-align: middle; margin-right: 2px;"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon></svg></span> Map
+        </button>
+        <button class="theme-btn" data-theme="street" title="Street map with English labels (Esri)">
+          <span class="theme-icon"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: inherit; display: inline-block; vertical-align: middle; margin-right: 2px;"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon></svg></span> Map EN
         </button>
         <button class="theme-btn" data-theme="satellite">
           <span class="theme-icon"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: inherit; display: inline-block; vertical-align: middle; margin-right: 2px;"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path><path d="M2 12h20"></path></svg></span> Hybrid
@@ -379,7 +382,7 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2/dist/fuse.min.js"></script>
-  <script defer src="app.js?v=3.4.0"></script>
+  <script defer src="app.js?v=3.4.1"></script>
 
   <!-- PWA Service Worker Registration -->
   <script>

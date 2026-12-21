@@ -1751,7 +1751,7 @@ strong {
   left: var(--space-5);
   z-index: 1000;
   display: flex;
-  gap: 6px;
+  gap: 2px;
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -1771,8 +1771,8 @@ strong {
 .theme-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: 4px;
+  padding: 8px 9px;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
@@ -2878,3 +2878,12 @@ input:checked + .slider:before {
 /* Staff map controls: Near me + Share link */
 .staff-map-controls a { font-size: 16px; line-height: 30px; width: 30px; height: 30px; text-align: center; cursor: pointer; text-decoration: none; }
 .staff-map-controls a:hover { background: #fef2f2; }
+
+/* Hide hairline gaps between map tiles at fractional zoom levels */
+.leaflet-tile { outline: 1px solid transparent; }
+.leaflet-container { background: #e8ecef; }
+
+/* Narrow desktop windows: drop the button icons so the 5 map styles do not run under the label panel */
+@media (min-width: 769px) and (max-width: 1200px) {
+  .theme-btn .theme-icon { display: none; }
+}
