@@ -87,16 +87,22 @@ app.use((req, res, next) => {
   next();
 });
 
+// NOTE: no ETag / Last-Modified on purpose. On Vercel every file has the same fixed mtime, so a
+// size-based ETag makes same-length edits (e.g. version bump 3.2.3 -> 3.3.1) look "unchanged" and
+// browsers keep serving stale HTML via 304. Freshness comes from Cache-Control + ?v= URLs instead.
 const staticOpts = {
-  etag: true,
+  etag: false,
+  lastModified: false,
   setHeaders(res, filePath) {
-    if (/\.(png|jpe?g|webp|gif|svg|ico|woff2?)$/i.test(filePath)) {
+    if (/[\\/]sw\.js$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache'); // the service worker must always be re-checked
+    } else if (/\.(png|jpe?g|webp|gif|svg|ico|woff2?)$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
     } else if (/\.(js|css)$/i.test(filePath)) {
       // Referenced with ?v=<version> in the HTML, so a bump busts the cache
       res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
     } else if (/\.html?$/i.test(filePath)) {
-      res.setHeader('Cache-Control', 'no-cache'); // always revalidate (cheap 304 via ETag)
+      res.setHeader('Cache-Control', 'no-cache'); // always refetch (small, gzip-compressed)
     } else {
       res.setHeader('Cache-Control', 'public, max-age=300');
     }
@@ -104,7 +110,8 @@ const staticOpts = {
 };
 // Serve the root data directory to guarantee frontend/backend synchronization
 app.use('/data', express.static(path.join(__dirname, 'data'), {
-  etag: true,
+  etag: false,
+  lastModified: false,
   setHeaders(res, filePath) {
     res.setHeader('Cache-Control', MUTABLE_DATA.test(filePath)
       ? 'no-cache'
@@ -115,7 +122,7 @@ app.use(express.static(path.join(__dirname, 'public'), staticOpts));
 
 // Serve training slides directly from project root & public directory
 app.get(['/training', '/training.html', '/trainning', '/train', '/slides', '/slides.html', '/training-slides-v2.html', '/train.html', '/training-slides.html'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'train.html'));
+  res.sendFile(path.join(__dirname, 'train.html'), { etag: false, lastModified: false, headers: { 'Cache-Control': 'no-cache' } });
 });
 
 // ── Slide Image Upload API Endpoints ──
@@ -180,15 +187,15 @@ app.post('/api/upload-slide-image', adminLimiter, sec.requireAdmin, express.json
 });
 
 app.get(['/pastemaster', '/pastemaster.html'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'pastemaster.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pastemaster.html'), { etag: false, lastModified: false, headers: { 'Cache-Control': 'no-cache' } });
 });
 
 app.get(['/pastemaster-training', '/pastemaster_training.html'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'pastemaster_training.html'));
+  res.sendFile(path.join(__dirname, 'public', 'pastemaster_training.html'), { etag: false, lastModified: false, headers: { 'Cache-Control': 'no-cache' } });
 });
 
 app.get(['/branch-assigner', '/branch_assigner.html'], (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'branch_assigner.html'));
+  res.sendFile(path.join(__dirname, 'public', 'branch_assigner.html'), { etag: false, lastModified: false, headers: { 'Cache-Control': 'no-cache' } });
 });
 
 // ── Load data once at startup ──
