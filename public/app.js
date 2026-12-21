@@ -486,6 +486,8 @@ const selectedMarketIcon = L.divIcon({
   setupTypeFilter();
   setupLabelsControl();
   setupMobileDrawer();
+  let _layoutTimer;
+  window.addEventListener('resize', () => { clearTimeout(_layoutTimer); _layoutTimer = setTimeout(syncLayoutWithViewport, 150); });
   setupHamburgerMenu();
   setupSidebarResizer();
   setupSidebarCurtain();
@@ -511,6 +513,21 @@ const selectedMarketIcon = L.divIcon({
   }
   applyDeepLink();
 })();
+
+// Map tiles are drawn at fractional sizes at fractional zoom / browser zoom levels, which leaves hairline gaps
+// between them. Making every tile 1px larger overlaps the neighbours and hides the gaps.
+if (typeof L !== 'undefined' && L.GridLayer && !L.GridLayer.prototype._seamFixApplied) {
+  const _origInitTile = L.GridLayer.prototype._initTile;
+  L.GridLayer.include({
+    _seamFixApplied: true,
+    _initTile: function (tile) {
+      _origInitTile.call(this, tile);
+      const size = this.getTileSize();
+      tile.style.width = (size.x + 1) + 'px';
+      tile.style.height = (size.y + 1) + 'px';
+    }
+  });
+}
 
 // Initialize Leaflet Map
 function initMap() {
@@ -3946,6 +3963,39 @@ function adjustMobileLayout(isOpen) {
     // 3. Show the main sidebar again
     sidebar.style.display = 'flex';
   }
+}
+
+// Keep the DOM arrangement in step with the window size. On phones the search box is moved out of the sidebar
+// (and into the drawer); if the window is later widened, or the page was opened narrow, that left the sidebar
+// laid out in two cramped columns. This restores the desktop arrangement (and vice-versa) whenever the size changes.
+function syncLayoutWithViewport() {
+  const sidebar = document.querySelector('.sidebar');
+  const sidebarContent = document.querySelector('.sidebar-content');
+  const gridSection = document.querySelector('.grid-section');
+  const resultsPanel = document.querySelector('.results-panel');
+  const navRail = document.querySelector('.nav-rail');
+  const drawer = document.getElementById('mobileHamburgerDrawer');
+  if (!sidebar || !sidebarContent || !gridSection || !resultsPanel || !navRail) return;
+
+  const isMobile = window.innerWidth <= 768;
+  const desktopArranged = gridSection.parentElement === sidebarContent && navRail.parentElement === sidebar;
+
+  if (!isMobile && !desktopArranged) {
+    if (drawer) { drawer.classList.remove('open'); drawer.style.display = 'none'; }
+    const drawerContent = drawer && drawer.querySelector('.drawer-content');
+    const menu = drawerContent && drawerContent.querySelector('.drawer-menu-list');
+    const footer = drawerContent && drawerContent.querySelector('.drawer-footer');
+    if (menu) menu.style.display = 'flex';
+    if (footer) footer.style.display = 'block';
+    sidebar.style.display = '';
+    sidebar.insertBefore(navRail, sidebarContent);
+    sidebarContent.insertBefore(gridSection, sidebarContent.firstChild);
+    sidebarContent.insertBefore(resultsPanel, gridSection.nextSibling);
+  } else if (isMobile && desktopArranged) {
+    if (!/sheet-(collapsed|peeking|expanded)/.test(sidebar.className)) sidebar.classList.add('sheet-collapsed');
+    adjustMobileLayout(false);
+  }
+  if (map) map.invalidateSize({ animate: false });
 }
 
 // Mobile Hamburger Menu Control
