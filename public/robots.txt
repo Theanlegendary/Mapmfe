@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /data/
+Disallow: /uploads/
+Disallow: /pastemaster
+Disallow: /branch-assigner
+Disallow: /train
+Disallow: /slides
+Disallow: /training
+
+Sitemap: https://mapmfe.vercel.app/sitemap.xml

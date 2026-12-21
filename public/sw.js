@@ -3,7 +3,7 @@
 // Caches core app shell for offline/fast load. Data APIs always go network-first.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CACHE_NAME = 'metfone-express-v3.1.7-nocache';
+const CACHE_NAME = 'metfone-express-v3.2.0';
 
 // App shell files to pre-cache on install
 const PRECACHE_URLS = [
@@ -26,7 +26,8 @@ const PRECACHE_URLS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_URLS);
+      // add one-by-one so a single failed URL doesn't abort the whole install
+      return Promise.all(PRECACHE_URLS.map((u) => cache.add(u).catch(() => {})));
     }).then(() => self.skipWaiting())
   );
 });
@@ -57,11 +58,32 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-First for HTML pages & JS scripts so users NEVER need Ctrl+F5 on refresh!
-  const isPageOrScript = event.request.mode === 'navigate' || 
-                         url.pathname.endsWith('.html') || 
-                         url.pathname.endsWith('.js') || 
-                         url.pathname.includes('/pastemaster') || 
+  // Stale-while-revalidate for first-party JS/CSS/data: instant load from cache,
+  // refreshed in the background for the next visit.
+  const isAsset = url.origin === self.location.origin &&
+                  (/\.(js|css)$/.test(url.pathname) || url.pathname.startsWith('/data/')) &&
+                  !url.pathname.includes('/pastemaster') &&
+                  !/(learned|uploads_manifest)/.test(url.pathname);
+  if (isAsset) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(event.request).then((cached) => {
+          const network = fetch(event.request).then((res) => {
+            if (res && res.status === 200) cache.put(event.request, res.clone());
+            return res;
+          }).catch(() => cached);
+          return cached || network;
+        })
+      )
+    );
+    return;
+  }
+
+  // Network-first for HTML navigations so page updates show up immediately
+  const isPageOrScript = event.request.mode === 'navigate' ||
+                         url.pathname.endsWith('.html') ||
+                         url.pathname.endsWith('.js') ||
+                         url.pathname.includes('/pastemaster') ||
                          url.pathname === '/';
 
   if (isPageOrScript) {

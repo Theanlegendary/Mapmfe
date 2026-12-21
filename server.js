@@ -15,17 +15,54 @@ const PORT = process.env.PORT || 3000;
 
 // ── Middleware ──
 app.use(cors());
+
+// Gzip/Brotli-less compression (optional dependency: falls back gracefully if not installed)
+try { app.use(require('compression')({ threshold: 1024 })); } catch (_) { /* compression not installed */ }
+
+// ── Cache + SEO header policy ──
+// APIs are dynamic -> never cached. Static assets are cached so repeat visits are instant.
+const MUTABLE_DATA = /(learned|auto_learned|uploads_manifest|geocoding_cache)/;
+const CACHEABLE_API = /^\/api\/(ncdd|filters|stats|branches)/;
+const PRIVATE_PAGES = /^\/(pastemaster|branch[-_]assigner|train|slides|training|uploads|api|data)/i;
 app.use((req, res, next) => {
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
-  res.setHeader('Surrogate-Control', 'no-store');
+  if (req.path.startsWith('/api/')) {
+    if (req.method === 'GET' && CACHEABLE_API.test(req.path)) {
+      res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600');
+    } else {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+  }
+  // Internal tools / data / API must not be indexed by search engines
+  if (PRIVATE_PAGES.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 });
 app.use(express.json());
+
+const staticOpts = {
+  etag: true,
+  setHeaders(res, filePath) {
+    if (/\.(png|jpe?g|webp|gif|svg|ico|woff2?)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+    } else if (/\.(js|css)$/i.test(filePath)) {
+      // Referenced with ?v=<version> in the HTML, so a bump busts the cache
+      res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+    } else if (/\.html?$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-cache'); // always revalidate (cheap 304 via ETag)
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=300');
+    }
+  }
+};
 // Serve the root data directory to guarantee frontend/backend synchronization
-app.use('/data', express.static(path.join(__dirname, 'data')));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use('/data', express.static(path.join(__dirname, 'data'), {
+  etag: true,
+  setHeaders(res, filePath) {
+    res.setHeader('Cache-Control', MUTABLE_DATA.test(filePath)
+      ? 'no-cache'
+      : 'public, max-age=300, stale-while-revalidate=86400');
+  }
+}));
+app.use(express.static(path.join(__dirname, 'public'), staticOpts));
 
 // Serve training slides directly from project root & public directory
 app.get(['/training', '/training.html', '/trainning', '/train', '/slides', '/slides.html', '/training-slides-v2.html', '/train.html', '/training-slides.html'], (req, res) => {

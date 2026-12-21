@@ -4,8 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cambodia Smart-Route & Branch Locator // Metfone Logistics</title>
-  <meta name="description" content="Interactive map search for Cambodia branches, markets, and logistics routes by Metfone." />
-  <link rel="icon" type="image/png" href="favicon.png" />
+  <meta name="description" content="Interactive map search for Cambodia post office branches, markets and logistics routes by Metfone Express. Find the nearest pickup branch in seconds." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://mapmfe.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Metfone Express Grid" />
+  <meta property="og:title" content="Cambodia Smart-Route &amp; Branch Locator | Metfone Express" />
+  <meta property="og:description" content="Search Cambodia post office branches, markets and routes on an interactive map." />
+  <meta property="og:url" content="https://mapmfe.vercel.app/" />
+  <meta property="og:image" content="https://mapmfe.vercel.app/icon-512.png" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Cambodia Smart-Route &amp; Branch Locator | Metfone Express" />
+  <meta name="twitter:description" content="Search Cambodia post office branches, markets and routes on an interactive map." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Metfone Express Grid","url":"https://mapmfe.vercel.app/","applicationCategory":"BusinessApplication","operatingSystem":"Any","description":"Interactive map search for Cambodia post office branches, markets and logistics routes.","inLanguage":["km","en"],"publisher":{"@type":"Organization","name":"Metfone"}}</script>
+  <!-- Speed: open CDN connections early, start big data downloads during HTML parse -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preload" href="/data/pickup_branches.json" as="fetch" crossorigin="anonymous" />
+  <link rel="preload" href="/data/routes.json" as="fetch" crossorigin="anonymous" />
+  <link rel="preload" href="/data/famous_markets.json" as="fetch" crossorigin="anonymous" />
+  <link rel="icon" type="image/png" sizes="256x256" href="/favicon.png" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="/icon-512.png" />
 
@@ -20,14 +38,15 @@
   <!-- Google Fonts: Battambang (Khmer) + Inter (UI/Body) + Outfit (Headings) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" /></noscript>
   
   <!-- Leaflet Map CSS -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
   <!-- Custom Smart Metfone CSS -->
-  <link rel="stylesheet" href="style.css?v=3.1.6" />
+  <link rel="stylesheet" href="style.css?v=3.2.0" />
   <style>
     @keyframes pulse-overlay {
       0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(220, 38, 38, 0.45); }
@@ -357,10 +376,10 @@
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2/dist/fuse.min.js"></script>
-  <script src="app.js?v=3.1.6"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2/dist/fuse.min.js"></script>
+  <script defer src="app.js?v=3.2.0"></script>
 
   <!-- PWA Service Worker Registration -->
   <script>

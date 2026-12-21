@@ -448,9 +448,18 @@ async function loadStats() {
 }
 
 async function loadClientData() {
+  // Start ALL data downloads at once (was a slow one-after-another waterfall) and
+  // let the browser cache them (removed the ?t=Date.now() cache-buster).
+  const _dl = {
+    branches: fetch('/data/pickup_branches.json'),
+    routes:   fetch('/data/routes.json'),
+    learned:  fetch('/data/learned_locations.json', { cache: 'no-cache' }),
+    markets:  fetch('/data/famous_markets.json')
+  };
+  Object.values(_dl).forEach(p => p.catch(() => {})); // avoid unhandled-rejection noise
   // 1. Fetch pickup branches (authoritative post offices)
   try {
-    const resBranches = await fetch(`/data/pickup_branches.json?t=${Date.now()}`).then(r => {
+    const resBranches = await _dl.branches.then(r => {
       if (!r.ok) throw new Error(`HTTP status ${r.status}`);
       return r.json();
     });
@@ -478,7 +487,7 @@ async function loadClientData() {
 
   // 2. Fetch routes
   try {
-    clientRoutes = await fetch(`/data/routes.json?t=${Date.now()}`).then(r => {
+    clientRoutes = await _dl.routes.then(r => {
       if (!r.ok) throw new Error(`HTTP status ${r.status}`);
       return r.json();
     });
@@ -489,7 +498,7 @@ async function loadClientData() {
 
   // 2.5 Fetch auto-learned locations (grown from user searches / pasted Google Maps links)
   try {
-    const learned = await fetch(`/data/learned_locations.json?t=${Date.now()}`).then(r => {
+    const learned = await _dl.learned.then(r => {
       if (!r.ok) return [];
       return r.json();
     });
@@ -503,7 +512,7 @@ async function loadClientData() {
 
   // 3. Fetch famous markets
   try {
-    clientMarkets = await fetch(`/data/famous_markets.json?t=${Date.now()}`).then(r => {
+    clientMarkets = await _dl.markets.then(r => {
       if (!r.ok) throw new Error(`HTTP status ${r.status}`);
       return r.json();
     });
