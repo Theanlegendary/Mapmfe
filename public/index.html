@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
   <!-- Custom Smart Metfone CSS -->
-  <link rel="stylesheet" href="style.css?v=3.5.1" />
+  <link rel="stylesheet" href="style.css?v=3.6.1" />
   <style>
     @keyframes pulse-overlay {
       0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(220, 38, 38, 0.45); }
@@ -195,6 +195,15 @@
 
           <!-- Autocomplete Dropdown directly attached to search input wrapper -->
           <div class="autocomplete-dropdown" id="autocompleteDropdown"></div>
+        </div>
+
+        <!-- Branch type filter: All / Post Office / Agent / Showroom (counts are filled in by app.js) -->
+        <div class="type-filter" id="typeFilter" role="group" aria-label="Filter by branch type">
+          <button type="button" class="type-chip active" data-type="">All</button>
+          <button type="button" class="type-chip" data-type="Post Office">Post Office</button>
+          <button type="button" class="type-chip" data-type="Agent">Agent</button>
+          <button type="button" class="type-chip" data-type="Showroom">Showroom</button>
+          <span class="type-filter-info" id="typeFilterInfo"></span>
         </div>
       </section>
 
@@ -382,7 +391,7 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/fuse.js@6.6.2/dist/fuse.min.js"></script>
-  <script defer src="app.js?v=3.5.3"></script>
+  <script defer src="app.js?v=3.6.1"></script>
 
   <!-- PWA Service Worker Registration -->
   <script>

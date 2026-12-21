@@ -46,17 +46,18 @@ function directionsUrl(lat, lng) {
   return c ? `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}&travelmode=driving` : '';
 }
 
-const _actionBtnStyle = 'display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:8px; font-size:11.5px; font-weight:700; text-decoration:none; line-height:1.2;';
+// Plain text links (no colored buttons / emoji): one neutral colour, underlined so it still reads as tappable
+const _actionBtnStyle = 'font-family:var(--font-sans, inherit); font-size:12px; font-weight:600; color:#334155; text-decoration:underline; text-underline-offset:2px; line-height:1.4;';
 
-// Row with 📞 tap-to-call (if the record has a phone) and 🧭 Directions
+// Row with tap-to-call phone number (if the record has one) and Directions
 function poActionsRowHtml(r) {
   const digits = String((r && r.phone_number) || '').replace(/\D/g, '');
   const phone = digits.length >= 8 && digits.length <= 12
-    ? `<a href="tel:${digits}" onclick="event.stopPropagation()" title="Call this branch" style="${_actionBtnStyle} background:#ecfdf5; color:#047857; border:1.5px solid #a7f3d0;">📞 ${formatPhone(digits)}</a>` : '';
+    ? `<a href="tel:${digits}" onclick="event.stopPropagation()" title="Call this branch" style="${_actionBtnStyle}">${formatPhone(digits)}</a>` : '';
   const dUrl = directionsUrl(r && r.latitude, r && r.longitude);
   const dir = dUrl
-    ? `<a href="${dUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Directions from my location" style="${_actionBtnStyle} background:#eff6ff; color:#1d4ed8; border:1.5px solid #bfdbfe;">🧭 Directions</a>` : '';
-  return (phone || dir) ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">${phone}${dir}</div>` : '';
+    ? `<a href="${dUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Directions from my location" style="${_actionBtnStyle}">Directions</a>` : '';
+  return (phone || dir) ? `<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px;">${phone}${phone && dir ? '<span style="color:#cbd5e1;">·</span>' : ''}${dir}</div>` : '';
 }
 
 function showMiniToast(msg) {
@@ -457,6 +458,7 @@ const selectedMarketIcon = L.divIcon({
   await loadClientData({ background: true });
   await loadStats();
   setupEventListeners();
+  setupTypeFilter();
   setupLabelsControl();
   setupMobileDrawer();
   setupHamburgerMenu();
@@ -1029,6 +1031,103 @@ function clientGetNearbyPOs(lat, lng, radiusKm = 10, limitCount = 10) {
 }
 
 // Show all POs in a selected province on the map and sidebar
+// ─── Branch type filter (Post Office / Agent / Showroom) ───────────────────────
+let activeTypeFilter = '';      // '' = all types
+let typeBrowseActive = false;   // true while the list was produced by the filter itself ("show all Agents")
+let _typeByCode = null;
+
+function branchTypeOf(r) {
+  if (!r) return '';
+  if (r.branch_type) return r.branch_type;
+  if (!_typeByCode || _typeByCode.size !== clientBranches.length) {
+    _typeByCode = new Map(clientBranches.map(b => [b.store_code, b.branch_type || '']));
+  }
+  return _typeByCode.get(r.branch_id || r.store_code) || '';
+}
+
+function renderTypeFilterCounts() {
+  const counts = {};
+  clientBranches.forEach(b => { const t = branchTypeOf(b); if (t) counts[t] = (counts[t] || 0) + 1; });
+  document.querySelectorAll('#typeFilter .type-chip').forEach(chip => {
+    const t = chip.dataset.type;
+    const n = t ? counts[t] : clientBranches.length;
+    chip.innerHTML = `${escHtml(chip.dataset.label || (chip.dataset.label = chip.textContent.trim()))}<span class="n">${n != null ? n.toLocaleString() : ''}</span>`;
+  });
+}
+
+// Show/hide what is already on screen (cards + map pins) according to the active type
+function applyTypeFilter() {
+  const t = activeTypeFilter;
+  let shown = 0, total = 0;
+  document.querySelectorAll('#resultsList .location-card[data-type]').forEach(card => {
+    const ct = card.getAttribute('data-type');
+    total++;
+    const ok = !t || ct === t;
+    card.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  if (markerClusterGroup) {
+    activeStickerMarkers.forEach(item => {
+      const mt = branchTypeOf(item.r);
+      if (!mt) return;                                   // targets / non-branch pins are never hidden
+      const ok = !t || mt === t;
+      if (ok && item._typeHidden) { markerClusterGroup.addLayer(item.marker); item._typeHidden = false; }
+      else if (!ok && !item._typeHidden) { markerClusterGroup.removeLayer(item.marker); item._typeHidden = true; }
+    });
+  }
+  const info = document.getElementById('typeFilterInfo');
+  if (info) info.textContent = (t && total) ? `Showing ${shown} of ${total} ${t === 'Agent' ? 'agents' : t === 'Showroom' ? 'showrooms' : 'post offices'}${shown === 0 ? ' - none of the results on screen is this type' : ''}` : '';
+}
+
+// Nothing on screen yet -> list every branch of that type (within the chosen province, if any)
+function showBranchesOfType(type) {
+  const province = provinceSelect ? provinceSelect.value : '';
+  const normProv = province ? normalizeKhmer(province) : '';
+  const list = clientBranches.filter(b => branchTypeOf(b) === type &&
+    (!normProv || normalizeKhmer(b.province || '').includes(normProv) || normalizeKhmer(b.province_kh || '').includes(normProv)));
+  clearAllMapLayers(); activeMarkers = [];
+  currentResults = list;
+  showState('none');
+  typeBrowseActive = true;
+  const label = type === 'Agent' ? 'Agents' : type === 'Showroom' ? 'Showrooms' : 'Post Offices';
+  if (resultsCount) resultsCount.innerHTML = `${list.length} ${label} in <b>${escHtml(province || 'Cambodia')}</b>`;
+  renderResultsList(list, false, null);
+  renderMapMarkers(list);
+  const bounds = L.latLngBounds(list.filter(b => b.latitude && b.longitude).map(b => [b.latitude, b.longitude]));
+  if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
+  expandMobileDrawer('sheet-peeking');
+}
+
+function setTypeFilter(type) {
+  activeTypeFilter = type || '';
+  document.querySelectorAll('#typeFilter .type-chip').forEach(c => c.classList.toggle('active', c.dataset.type === activeTypeFilter));
+  const hasResults = document.querySelectorAll('#resultsList .location-card[data-type]').length > 0;
+  if (activeTypeFilter && !hasResults) {
+    showBranchesOfType(activeTypeFilter);
+  } else if (!activeTypeFilter && typeBrowseActive) {
+    typeBrowseActive = false;
+    clearAllMapLayers(); activeMarkers = [];
+    showState('welcome');
+    if (resultsCount) resultsCount.textContent = '';
+    map.setView([12.5657, 104.9910], 7.5);
+    applyTypeFilter();
+  } else if (activeTypeFilter && typeBrowseActive) {
+    showBranchesOfType(activeTypeFilter);               // switching between types while browsing
+  } else {
+    applyTypeFilter();
+  }
+}
+
+function setupTypeFilter() {
+  const bar = document.getElementById('typeFilter');
+  if (!bar) return;
+  bar.addEventListener('click', (e) => {
+    const chip = e.target.closest('.type-chip');
+    if (chip) setTypeFilter(chip.dataset.type);
+  });
+  renderTypeFilterCounts();
+}
+
 function showAllPOsInProvince(province) {
   if (!province) return;
   const normProv = normalizeKhmer(province);
@@ -2814,6 +2913,7 @@ function renderResultsList(results, isNearbyList = false, targetTitle = null, ta
     const card = document.createElement('div');
     card.className = 'location-card apple-logistics-card';
     card.setAttribute('data-id', r.id);
+    card.setAttribute('data-type', branchTypeOf(r));
 
     const storeName = r.store_name || r.market || 'Metfone Post Office';
     const storeNameKh = r.store_name_kh || clientGetKhmerStoreName(storeName) || r.market_kh || '';
@@ -2872,6 +2972,7 @@ function renderResultsList(results, isNearbyList = false, targetTitle = null, ta
 
     resultsList.appendChild(card);
   });
+  applyTypeFilter();
 }
 
 // Render markers on Leaflet map
@@ -2929,6 +3030,7 @@ function renderMapMarkers(results) {
   if (markersToAdd.length > 0) {
     markerClusterGroup.addLayers(markersToAdd);
   }
+  applyTypeFilter();
 
   fitMapToMarkers(14);
 }
@@ -3146,6 +3248,7 @@ function showState(state) {
     resultsList.innerHTML = '';
   }
 
+  if (state !== 'none') typeBrowseActive = false;   // leaving a filter-driven list
   if (state === 'welcome') {
     updateShareUrl({});
     renderWelcomeHintChips();

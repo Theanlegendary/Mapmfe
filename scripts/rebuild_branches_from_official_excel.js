@@ -22,6 +22,7 @@
  *      rejected: a NEW point is skipped, an EXISTING point keeps its current coordinates.
  *   4. Province names are normalised to the app's spelling (Sihanoukville -> Preah Sihanouk, Otdar -> Oddar, ...).
  *   5. The export has no phone numbers, so phone_number is carried over from the existing data (new points get "").
+ *      branch_type (Agent / Showroom / Post Office) is always refreshed from the export.
  *   6. Existing records keep their order; new records are appended sorted by code.
  *   7. Existing records that are absent from the export are kept (and listed) - nothing is deleted silently.
  */
@@ -196,6 +197,7 @@ async function rebuild() {
     const prov = normProvince(cellText(row.getCell(col['province']).value));
     exportRows.set(code, {
       code, name, prov,
+      type: col['type'] ? cellText(row.getCell(col['type']).value) : '',
       provKhExport: col['province (kh)'] ? cellText(row.getCell(col['province (kh)']).value) : '',
       distEn: cellText(row.getCell(col['district']).value),
       distKh: cellText(row.getCell(col['district (kh)']).value),
@@ -225,6 +227,7 @@ async function rebuild() {
     const e = exportRows.get(b.store_code);
     const rec = { ...b };
     if (e) {
+      if (e.type) rec.branch_type = e.type;     // Agent / Showroom / Post Office (used by the app's type filter)
       const nameDiff = (b.store_name || '').trim().toLowerCase() !== e.name.trim().toLowerCase();
       const moved = e.lat !== null ? haversineM(parseFloat(b.latitude), parseFloat(b.longitude), e.lat, e.lng) : 0;
       if (nameDiff) differences.push([b.store_code, 'name', b.store_name, e.name]);
@@ -253,6 +256,7 @@ async function rebuild() {
       district_en: e.distEn,
       district_kh: e.distKh,
       phone_number: '',                       // the export has no phone numbers
+      branch_type: e.type || '',
       latitude: e.lat,
       longitude: e.lng,
       google_maps_url: `https://www.google.com/maps?q=${e.lat},${e.lng}`
