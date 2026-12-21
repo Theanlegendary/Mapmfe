@@ -698,6 +698,17 @@ function clientMatchesRouteQuery(route, q) {
   return false;
 }
 
+// PERF: build each Fuse index ONCE per (dataset, province) instead of on every keystroke.
+const _fuseCache = new Map();
+function getCachedFuse(kind, source, province, dataset, options) {
+  const key = kind + '|' + (province || '');
+  const hit = _fuseCache.get(key);
+  if (hit && hit.source === source && hit.size === dataset.length) return hit;
+  const entry = { source, size: dataset.length, dataset, fuse: new Fuse(dataset, options) };
+  _fuseCache.set(key, entry);
+  return entry;
+}
+
 function clientSearch(q, type, province = '') {
   const cleanQ = q.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
   const processedQ = cleanQ;
@@ -708,16 +719,22 @@ function clientSearch(q, type, province = '') {
     let dataset = clientMergedRoutes;
     if (province) {
       const normProv = normalizeKhmer(province);
-      dataset = dataset.filter(r => 
-        (r.province && normalizeKhmer(r.province).includes(normProv)) ||
-        (r.province_kh && normalizeKhmer(r.province_kh).includes(normProv))
-      );
+      const pk = 'mprov|' + province;
+      let c = _fuseCache.get(pk);
+      if (!c || c.source !== clientMergedRoutes || c.size !== clientMergedRoutes.length) {
+        c = { source: clientMergedRoutes, size: clientMergedRoutes.length, dataset: clientMergedRoutes.filter(r =>
+          (r.province && normalizeKhmer(r.province).includes(normProv)) ||
+          (r.province_kh && normalizeKhmer(r.province_kh).includes(normProv))
+        ) };
+        _fuseCache.set(pk, c);
+      }
+      dataset = c.dataset;
     }
     if (processedQ) {
       const exactMatches = dataset.filter(r => clientMatchesRouteQuery(r, processedQ));
       let fuzzyMatches = [];
       if (exactMatches.length < 15) {
-        const tempFuse = new Fuse(dataset, {
+        const tempFuse = getCachedFuse('market', clientMergedRoutes, province, dataset, {
           keys: [
             { name: 'market', weight: 0.4 },
             { name: 'market_kh', weight: 0.4 },
@@ -729,7 +746,7 @@ function clientSearch(q, type, province = '') {
             { name: 'village_kh', weight: 0.1 }
           ],
           threshold: 0.55
-        });
+        }).fuse;
         fuzzyMatches = tempFuse.search(processedQ).map(res => res.item);
       }
       results = Array.from(new Set([...exactMatches, ...fuzzyMatches]));
@@ -740,22 +757,28 @@ function clientSearch(q, type, province = '') {
     let dataset = clientBranches;
     if (province) {
       const normProv = normalizeKhmer(province);
-      dataset = dataset.filter(b => 
-        normalizeKhmer(b.province_kh).includes(normProv)
-      );
+      const pk = 'bprov|' + province;
+      let c = _fuseCache.get(pk);
+      if (!c || c.source !== clientBranches || c.size !== clientBranches.length) {
+        c = { source: clientBranches, size: clientBranches.length, dataset: clientBranches.filter(b =>
+          normalizeKhmer(b.province_kh).includes(normProv)
+        ) };
+        _fuseCache.set(pk, c);
+      }
+      dataset = c.dataset;
     }
     if (processedQ) {
       const exactMatches = dataset.filter(b => clientMatchesPickupBranchQuery(b, processedQ));
       let fuzzyMatches = [];
       if (exactMatches.length < 15 && clientBranchFuse) {
-        const tempFuse = new Fuse(dataset, {
+        const tempFuse = getCachedFuse('branch', clientBranches, province, dataset, {
           keys: [
             { name: 'store_code', weight: 0.3 },
             { name: 'store_name', weight: 0.4 },
             { name: 'raw_delivery_store', weight: 0.3 }
           ],
           threshold: 0.5
-        });
+        }).fuse;
         fuzzyMatches = tempFuse.search(processedQ).map(res => res.item);
       }
       const combined = [...exactMatches, ...fuzzyMatches];
@@ -962,7 +985,7 @@ function setupEventListeners() {
     clearTimeout(acDebounce);
     acDebounce = setTimeout(() => {
       showAutocomplete(q);
-    }, 200);
+    }, 300);
   });
 
   // Show autocomplete on focus on both mobile and desktop
@@ -1015,7 +1038,20 @@ function setupEventListeners() {
 
 // Autocomplete suggestions handler
 // Queries both local database and the FREE Google Maps Autocomplete proxy in parallel.
+// PERF: remember autocomplete responses so retyping/backspacing is instant and doesn't re-hit the server
+const _jsonCache = new Map();
+function cachedJson(url) {
+  if (_jsonCache.has(url)) return Promise.resolve(_jsonCache.get(url));
+  return fetch(url).then(r => r.json()).then(d => {
+    if (_jsonCache.size > 200) _jsonCache.delete(_jsonCache.keys().next().value);
+    _jsonCache.set(url, d);
+    return d;
+  }).catch(() => []);
+}
+
+let _acSeq = 0;
 async function showAutocomplete(q) {
+  const _mySeq = ++_acSeq;
   try {
     if (!q) {
       autocompleteDropdown.innerHTML = '';
@@ -1194,9 +1230,10 @@ async function showAutocomplete(q) {
     const googleUrl = `${API}/api/google-autocomplete?q=${encodeURIComponent(searchQ)}` + (prov ? `&province=${encodeURIComponent(prov)}` : '');
     const ncddUrl = `${API}/api/ncdd/search?q=${encodeURIComponent(searchQ)}&limit=10`;
     const [googleData, ncddData] = await Promise.all([
-      fetch(googleUrl).then(r => r.json()).catch(() => []),
-      fetch(ncddUrl).then(r => r.json()).catch(() => [])
+      cachedJson(googleUrl),
+      cachedJson(ncddUrl)
     ]).catch(() => [[], []]);
+    if (_mySeq !== _acSeq) return; // a newer keystroke superseded this request
 
     const localData = { results: localResults };
     const branchData = { results: branchResults };

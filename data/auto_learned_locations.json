@@ -1,1 +1,14 @@
-{}
+{
+  "psar thmey": {
+    "query": "psar thmey",
+    "market": "Central Market",
+    "market_kh": "ផ្សារធំថ្មី",
+    "province_kh": "ភ្នំពេញ",
+    "district_kh": "ដូនពេញ",
+    "latitude": 11.5695,
+    "longitude": 104.9211,
+    "source": "google_geocoding",
+    "confidence": 88,
+    "learned_at": "2026-12-21T01:47:45.143Z"
+  }
+}
