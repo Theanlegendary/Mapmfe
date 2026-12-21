@@ -2825,7 +2825,7 @@ function renderResultsList(results, isNearbyList = false, targetTitle = null, ta
       <div style="display:flex; align-items:center; gap:12px;">
         <div style="flex:1; min-width:0;">
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px; flex-wrap:wrap;">
-            ${poId ? `<span style="background:#dc2626; color:#ffffff; font-size:10.5px; font-weight:800; padding:4px 10px; border-radius:6px;">${escHtml(poId)}</span>` : ''}
+            ${poId ? `<span style="background:#dc2626; color:#ffffff; font-size:10.5px; font-weight:800; padding:4px 10px; border-radius:6px;">${escHtml(poId)}</span><button onclick="event.stopPropagation(); copyToClipboard('${escHtml(poId)}', this);" title="Copy code ${escHtml(poId)}" style="border:none; background:none; padding:2px; cursor:pointer; color:#94a3b8; display:inline-flex; align-items:center;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>` : ''}
             ${distText ? `<span style="font-size:10.5px; font-weight:700; color:#ffffff; background:#dc2626; padding:3px 8px; border-radius:6px;">${distText}</span>` : ''}
           </div>
           <div style="font-size:14.5px; font-weight:700; color:#1e293b; line-height:1.3; margin-bottom:4px;">${escHtml(storeName)}${storeNameKh ? ` <span style="font-family:var(--font-khmer); font-weight:500; color:#64748b; font-size:13.5px;">${escHtml(storeNameKh)}</span>` : ''}</div>
