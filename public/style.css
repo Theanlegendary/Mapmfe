@@ -2894,3 +2894,10 @@ input:checked + .slider:before {
 .map-theme-switcher.dark-theme-active { background: rgba(15, 23, 42, 0.95); }
 .eco-pin { filter: none; }
 
+/* ── Simpler interface (less detail on screen) ── */
+.search-remark, .map-hud { display: none !important; }          /* blue hint box + decorative top bar */
+.map-labels-control .control-header { cursor: pointer; user-select: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.map-labels-control .control-header::after { content: '▾'; color: #94a3b8; font-size: 12px; transition: transform .2s; }
+.map-labels-control.expanded .control-header::after { transform: rotate(180deg); }
+.map-labels-control:not(.expanded) .size-selector,
+.map-labels-control:not(.expanded) .mode-selector { display: none; }
