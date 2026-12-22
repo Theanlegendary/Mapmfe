@@ -27,6 +27,7 @@ app.use('/api/google-autocomplete', sec.rateLimit({ max: 90, body: [] }));
 app.use('/api/google-geocode', sec.rateLimit({ max: 60 }));
 app.use('/api/smart-find', sec.rateLimit({ max: 60 }));
 app.use('/api/route', sec.rateLimit({ max: 40 }));
+app.use('/api/resolve-map-link', sec.rateLimit({ max: 40 }));
 app.use(['/api/learn-location', '/api/confirm-pick'], sec.rateLimit({ max: 20 }));
 const adminLimiter = sec.rateLimit({ max: 10 }); // also slows token guessing
 
@@ -1575,6 +1576,26 @@ app.get('/api/filters', (req, res) => {
 /**
  * GET /api/stats
  */
+// Turn a pasted Google Maps / Apple Maps link (including short maps.app.goo.gl links) into coordinates (Point-to-Point).
+// Only map-provider links are accepted; short links go through the locked-down resolver (https Google hosts only).
+app.get('/api/resolve-map-link', async (req, res) => {
+  const raw = String(req.query.url || '').trim().slice(0, 1500);
+  const m = raw.match(/https?:\/\/[^\s"'<>\\]+/i);
+  if (!m) return res.status(400).json({ error: 'Paste a Google Maps or Apple Maps link' });
+  let host = '';
+  try { host = new URL(m[0]).hostname.toLowerCase(); } catch (_) { return res.status(400).json({ error: 'Invalid link' }); }
+  const allowed = /(^|\.)google\.[a-z.]+$/.test(host) || host === 'maps.app.goo.gl' || host === 'goo.gl' || host === 'maps.apple.com';
+  if (!allowed) return res.status(400).json({ error: 'Only Google Maps and Apple Maps links are supported' });
+  try {
+    const r = await parseGoogleMapsLink(m[0]);
+    if (!r || !Number.isFinite(r.lat) || !Number.isFinite(r.lng)) return res.status(404).json({ error: 'Could not find coordinates in this link' });
+    if (!isWithinCambodia(r.lat, r.lng)) return res.status(422).json({ error: 'This link points outside Cambodia' });
+    res.json({ lat: r.lat, lng: r.lng, name: r.name || '' });
+  } catch (e) {
+    res.status(502).json({ error: 'Could not open this link' });
+  }
+});
+
 // Driving distance between two points (Point-to-Point). Asks the public OSRM routing service server-side:
 // only the two coordinate pairs are sent, nothing else. Results are cached; callers fall back to an estimate on failure.
 const _routeCache = new Map();

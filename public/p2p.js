@@ -24,6 +24,39 @@
   }
   const mapsUrl = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=driving`;
   const label = (p) => (p.code ? p.code + ' · ' : '') + p.name + (p.province ? ' (' + p.province + ')' : '');
+  // Pasted Google Maps / Apple Maps links. Full links are read instantly in the browser; short links
+  // (maps.app.goo.gl ...) are opened by the server. Resolves to {lat,lng,name} or {error}.
+  const hasLink = (t) => /https?:\/\/\S+/i.test(t || '');
+  const _linkCache = new Map();
+  async function resolveMapLink(text) {
+    const url = (String(text).match(/https?:\/\/[^\s"'<>]+/i) || [''])[0];
+    if (!url) return { error: 'Paste a Google Maps or Apple Maps link' };
+    let u = url; try { u = decodeURIComponent(url); } catch (_) {}
+    let host = ''; try { host = new URL(url).hostname.toLowerCase(); } catch (_) { return { error: 'Invalid link' }; }
+    if (!(/(^|\.)google\.[a-z.]+$/.test(host) || host === 'maps.app.goo.gl' || host === 'goo.gl' || host === 'maps.apple.com')) return { error: 'Only Google Maps and Apple Maps links are supported' };
+    const num = '([-+]?\\d{1,3}\\.\\d+)';
+    const pats = [new RegExp('!3d' + num + '!4d' + num, 'g'), new RegExp('@' + num + ',' + num), new RegExp('[?&](?:q|query|ll|sll|center|destination|daddr)=' + num + ',\\s*' + num, 'i')];
+    for (const re of pats) {
+      const all = [...u.matchAll(re.global ? re : new RegExp(re.source, re.flags + 'g'))];
+      if (all.length) {
+        const m = all[all.length - 1], lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+        const pm = u.match(/\/maps\/place\/([^\/@?]+)/i);
+        let name = ''; try { name = pm ? decodeURIComponent(pm[1].replace(/\+/g, ' ')) : ''; } catch (_) {}
+        if (!validLL(lat, lng)) return { error: 'This link points outside Cambodia' };
+        return { lat, lng, name: /^-?\d+\.\d+,/.test(name) ? '' : name };
+      }
+    }
+    if (_linkCache.has(url)) return _linkCache.get(url);
+    let out;
+    try {
+      const r = await fetch('/api/resolve-map-link?url=' + encodeURIComponent(url));
+      const j = await r.json().catch(() => ({}));
+      out = r.ok && Number.isFinite(j.lat) ? j : { error: j.error || 'Could not read this link' };
+    } catch (_) { out = { error: 'Could not open the link. Check your connection.' }; }
+    if (!out.error) _linkCache.set(url, out);
+    return out;
+  }
+
   // Real driving distance from the server (/api/route). null when unavailable -> callers keep the estimate.
   const _roadCache = new Map();
   function fetchRoad(a, b) {
@@ -104,7 +137,7 @@
   }
 
   const KIND_STYLE = {
-    Branch: 'background:#fee2e2;color:#b91c1c', Market: 'background:#fef3c7;color:#92400e',
+    Link: 'background:#dcfce7;color:#166534', Branch: 'background:#fee2e2;color:#b91c1c', Market: 'background:#fef3c7;color:#92400e',
     Place: 'background:#e0f2fe;color:#075985', GPS: 'background:#ede9fe;color:#5b21b6'
   };
   const FIELD = 'width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #e2e8f0;border-radius:10px;font-size:13px;outline:none;font-family:inherit;background:#fff;color:#1e293b';
@@ -116,10 +149,10 @@
   function mountPicker(root, onChange, onRoad) {
     root.innerHTML =
       `<div style="position:relative"><label style="${LBL}">From (start point)</label>` +
-      `<input data-r="from" autocomplete="off" placeholder="Branch code, place name (EN / ខ្មែរ) or lat, lng" style="${FIELD}"><div data-m="from" style="${MENU}"></div></div>` +
+      `<input data-r="from" autocomplete="off" placeholder="Branch code, place name, lat/lng, or paste a Google / Apple Maps link" style="${FIELD}"><div data-m="from" style="${MENU}"></div></div>` +
       `<div style="text-align:center;margin:8px 0"><button type="button" data-r="swap" title="Swap From and To" style="border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:4px 14px;cursor:pointer;font-size:13px;color:#334155">⇅ Swap</button></div>` +
       `<div style="position:relative"><label style="${LBL}">To (end point)</label>` +
-      `<input data-r="to" autocomplete="off" placeholder="Branch code, place name (EN / ខ្មែរ) or lat, lng" style="${FIELD}"><div data-m="to" style="${MENU}"></div></div>` +
+      `<input data-r="to" autocomplete="off" placeholder="Branch code, place name, lat/lng, or paste a Google / Apple Maps link" style="${FIELD}"><div data-m="to" style="${MENU}"></div></div>` +
       `<div data-r="preview" style="text-align:center;min-height:70px;margin-top:10px"></div>`;
     const picked = { from: null, to: null };
     const q = (s) => root.querySelector(s);
@@ -155,7 +188,7 @@
         if (side === 'from' && !picked.to) q('[data-r="to"]').focus();
       };
       const render = () => {
-        if (!items.length) { menu.innerHTML = '<div style="padding:10px;color:#64748b;font-size:12px">No match. Try a branch code, a place name (English or Khmer) or "lat, lng".</div>'; menu.style.display = 'block'; return; }
+        if (!items.length) { menu.innerHTML = '<div style="padding:10px;color:#64748b;font-size:12px">No match. Try a branch code, a place name (English or Khmer), "lat, lng" or paste a map link.</div>'; menu.style.display = 'block'; return; }
         menu.innerHTML = items.map((p, i) =>
           `<div data-i="${i}" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid #f1f5f9;${i === active ? 'background:#fff1f2' : ''}">` +
           `<span style="font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;margin-right:6px;${KIND_STYLE[p.kind] || ''}">${esc(p.kind)}</span>` +
@@ -169,12 +202,26 @@
         });
       };
       const run = async () => { await buildPoints(); items = search(input.value); active = items.length ? 0 : -1; render(); };
+      let linkSeq = 0;
+      const note = (html) => { menu.innerHTML = `<div style="padding:10px;font-size:12px;color:#475569">${html}</div>`; menu.style.display = 'block'; };
+      const runLink = async () => {
+        const seq = ++linkSeq, text = input.value;
+        note('🔗 Reading map link…');
+        const r = await resolveMapLink(text);
+        if (seq !== linkSeq || input.value !== text) return;   // user kept typing
+        if (r.error) { note('⚠️ ' + esc(r.error)); input.style.borderColor = '#dc2626'; return; }
+        const p = { kind: 'Link', code: '', name: r.name || `Map link (${r.lat.toFixed(5)}, ${r.lng.toFixed(5)})`, nameKh: '', sub: `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`, province: '', lat: r.lat, lng: r.lng };
+        picked[side] = p; input.value = p.name; input.style.borderColor = '#16a34a'; close(); refresh();
+        if (side === 'from' && !picked.to) q('[data-r="to"]').focus();
+      };
       input.addEventListener('input', async () => {
         picked[side] = null; input.style.borderColor = ''; refresh();
         if (!input.value.trim()) { close(); return; }
+        if (hasLink(input.value)) { await runLink(); return; }
+        linkSeq++;
         await run();
       });
-      input.addEventListener('focus', () => { buildPoints(); if (input.value.trim() && !picked[side]) run(); });
+      input.addEventListener('focus', () => { buildPoints(); if (input.value.trim() && !picked[side] && !hasLink(input.value)) run(); });
       input.addEventListener('blur', () => setTimeout(close, 150));
       input.addEventListener('keydown', (e) => {
         if (menu.style.display === 'none' || !items.length) return;
@@ -236,7 +283,7 @@
       `<div style="font-size:16px;font-weight:800;color:#1e293b;margin-bottom:4px">📍 Point to Point</div>` +
       `<div style="font-size:12px;color:#64748b;margin-bottom:14px">Choose any start and end point to see the distance and route.</div>` +
       `<div data-r="picker"></div><div data-r="actions" style="display:none;margin-top:10px;gap:8px;flex-direction:column"></div>` +
-      `<div style="margin-top:18px;font-size:11.5px;color:#64748b;line-height:1.5">Searches every branch, market and place. Driving distance comes from a routing service; if it is unavailable an estimate (straight line × ${ROAD_FACTOR}) is shown.` +
+      `<div style="margin-top:18px;font-size:11.5px;color:#64748b;line-height:1.5">Searches every branch, market and place, or paste a Google Maps / Apple Maps link. Driving distance comes from a routing service; if it is unavailable an estimate (straight line × ${ROAD_FACTOR}) is shown.` +
       ` Need many addresses at once? <a href="/pastemaster" style="color:#DA251D;font-weight:700">Open Paste Master</a>.</div></div>`;
     const actions = container.querySelector('[data-r="actions"]');
     let road = null;
