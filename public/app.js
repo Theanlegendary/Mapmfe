@@ -1313,15 +1313,13 @@ function setupEventListeners() {
   const navSaved = document.getElementById('navSaved');
   const navRecents = document.getElementById('navRecents');
   const navGetApp = document.getElementById('navGetApp');
-  const navPasteMaster = document.getElementById('navPasteMaster');
   
   if (navSearch) navSearch.addEventListener('click', () => switchTab('search'));
   if (navSaved) navSaved.addEventListener('click', () => switchTab('saved'));
   if (navRecents) navRecents.addEventListener('click', () => switchTab('recents'));
   if (navGetApp) navGetApp.addEventListener('click', () => switchTab('getApp'));
-  if (navPasteMaster) navPasteMaster.addEventListener('click', () => {
-    window.location.href = '/pastemaster';
-  });
+  const navP2p = document.getElementById('navP2p');
+  if (navP2p) navP2p.addEventListener('click', () => switchTab('p2p'));
 
   // Clear search input
   clearBtn.addEventListener('click', () => {
@@ -4049,7 +4047,7 @@ function setupHamburgerMenu() {
   if (drawerOverlay) drawerOverlay.addEventListener('click', closeDrawer);
 
   // Setup tab selections from hamburger drawer
-  const tabs = ['Search', 'Saved', 'Recents', 'GetApp'];
+  const tabs = ['Search', 'Saved', 'Recents', 'P2p', 'GetApp'];
   tabs.forEach(tab => {
     const item = document.getElementById(`drawerItem${tab}`);
     if (item) {
@@ -4066,13 +4064,6 @@ function setupHamburgerMenu() {
     }
   });
 
-  const drawerItemPasteMaster = document.getElementById('drawerItemPasteMaster');
-  if (drawerItemPasteMaster) {
-    drawerItemPasteMaster.addEventListener('click', () => {
-      window.location.href = '/pastemaster';
-      closeDrawer();
-    });
-  }
 }
 
 // Populates the "Browse by Province" dropdown inside the hamburger drawer
@@ -4412,6 +4403,8 @@ function renderRecentSearchesList() {
 let currentTab = 'search';
 function switchTab(tabId) {
   currentTab = tabId;
+  document.body.classList.toggle('p2p-open', tabId === 'p2p');   // CSS hides the welcome panel while P2P is shown
+  if (tabId !== 'p2p' && typeof window.clearP2PMap === 'function') window.clearP2PMap();   // remove A→B line when leaving P2P
   
   document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
   const activeBtn = document.getElementById('nav' + tabId.charAt(0).toUpperCase() + tabId.slice(1));
@@ -4443,6 +4436,11 @@ function switchTab(tabId) {
     if (searchRemark) searchRemark.style.display = 'none';
     renderRecentSearchesList();
     expandMobileDrawer('sheet-peeking');
+  } else if (tabId === 'p2p') {
+    if (searchOptionsRow) searchOptionsRow.style.display = 'none';
+    if (searchRemark) searchRemark.style.display = 'none';
+    openP2PTab();
+    expandMobileDrawer('sheet-expanded');
   } else if (tabId === 'getApp') {
     if (searchOptionsRow) searchOptionsRow.style.display = 'none';
     if (searchRemark) searchRemark.style.display = 'none';
@@ -4451,6 +4449,25 @@ function switchTab(tabId) {
   }
 }
 window.switchTab = switchTab;
+
+// Point-to-Point lives in its own script, loaded the first time the tab is opened
+let _p2pScriptPromise = null;
+function openP2PTab() {
+  showState('none');
+  stateWelcome.style.display = 'none'; stateEmpty.style.display = 'none';
+  resultsList.innerHTML = '<div style="padding:24px;text-align:center;color:#64748b;font-size:13px">Loading…</div>';
+  if (resultsCount) resultsCount.innerHTML = '';
+  if (!_p2pScriptPromise) {
+    _p2pScriptPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/p2p.js?v=1.1.0'; s.onload = resolve; s.onerror = () => { _p2pScriptPromise = null; reject(); };
+      document.head.appendChild(s);
+    });
+  }
+  _p2pScriptPromise.then(() => {
+    if (currentTab === 'p2p') window.mountP2PHome(resultsList);
+  }).catch(() => { resultsList.innerHTML = '<div style="padding:24px;text-align:center;color:#b91c1c;font-size:13px">Could not load Point to Point. Check your connection and try again.</div>'; });
+}
 
 // PWA Install Trigger — called from the inline onclick in renderGetAppPage
 window.triggerPwaInstall = async function () {

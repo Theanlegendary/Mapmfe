@@ -2917,3 +2917,6 @@ input:checked + .slider:before {
 .type-chip .n { opacity: .65; font-weight: 500; margin-left: 4px; }
 .type-filter-info { flex-basis: 100%; font-size: 11px; color: #64748b; }
 .type-filter-info:empty { display: none; }
+
+/* Point-to-Point tab: no welcome / empty panel underneath */
+.p2p-open #stateWelcome, .p2p-open #stateEmpty { display: none !important; }
