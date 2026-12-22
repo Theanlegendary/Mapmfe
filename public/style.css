@@ -2930,3 +2930,6 @@ input:checked + .slider:before {
 .p2p-open #stateWelcome, .p2p-open #stateEmpty { display: none !important; }
 
 .p2p-open #typeFilter { display: none !important; }
+
+/* Leaflet 1.9 blends map tiles with mix-blend-mode: plus-lighter, which ADDS light where tile edges overlap and draws white grid lines at fractional zoom. Normal blending removes them. */
+.leaflet-tile, .leaflet-container .leaflet-tile { mix-blend-mode: normal !important; }
