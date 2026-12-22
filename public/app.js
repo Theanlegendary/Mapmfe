@@ -1095,6 +1095,17 @@ function renderTypeFilterCounts() {
     const n = t ? counts[t] : clientBranches.length;
     chip.innerHTML = `${escHtml(chip.dataset.label || (chip.dataset.label = chip.textContent.trim()))}<span class="n">${n != null ? n.toLocaleString() : ''}</span>`;
   });
+  // Dropdown mirrors the chips (labels + counts)
+  const sel = document.getElementById('typeFilterSelect');
+  if (sel) {
+    sel.innerHTML = Array.from(document.querySelectorAll('#typeFilter .type-chip')).map(chip => {
+      const t = chip.dataset.type;
+      const n = t ? counts[t] : clientBranches.length;
+      const label = t ? chip.dataset.label : 'All types';
+      return `<option value="${escHtml(t)}">${escHtml(label)}${n != null ? ' (' + n.toLocaleString() + ')' : ''}</option>`;
+    }).join('');
+    sel.value = activeTypeFilter;
+  }
 }
 
 // Show/hide what is already on screen (cards + map pins) according to the active type
@@ -4460,7 +4471,7 @@ function openP2PTab() {
   if (!_p2pScriptPromise) {
     _p2pScriptPromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = '/p2p.js?v=1.1.0'; s.onload = resolve; s.onerror = () => { _p2pScriptPromise = null; reject(); };
+      s.src = '/p2p.js?v=1.2.0'; s.onload = resolve; s.onerror = () => { _p2pScriptPromise = null; reject(); };
       document.head.appendChild(s);
     });
   }

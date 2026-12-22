@@ -2903,7 +2903,15 @@ input:checked + .slider:before {
 .map-labels-control:not(.expanded) .mode-selector { display: none; }
 
 /* Only the standard OpenStreetMap "Map" style is offered (Map EN / Hybrid / Dark / Gray are hidden, not removed) */
-.map-theme-switcher .theme-btn:not([data-theme="voyager"]) { display: none; }
+.map-theme-switcher .theme-btn:not([data-theme="voyager"]):not([data-theme="satellite"]) { display: none; }
+
+/* Branch type filter as a dropdown (the chips stay in the DOM, hidden, so the existing logic keeps working) */
+.type-filter .type-chip { display: none; }
+.type-select {
+  flex: 1 1 100%; width: 100%; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 10px;
+  background: #ffffff; color: #1e293b; font-family: var(--font-sans, inherit); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.type-select:focus { outline: 2px solid #dc2626; outline-offset: 1px; }
 
 /* ── Branch type filter (All / Post Office / Agent / Showroom) ── */
 .type-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; }

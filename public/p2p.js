@@ -24,6 +24,18 @@
   }
   const mapsUrl = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=driving`;
   const label = (p) => (p.code ? p.code + ' · ' : '') + p.name + (p.province ? ' (' + p.province + ')' : '');
+  // Real driving distance from the server (/api/route). null when unavailable -> callers keep the estimate.
+  const _roadCache = new Map();
+  function fetchRoad(a, b) {
+    const k = [a.lat, a.lng, b.lat, b.lng].map(n => n.toFixed(5)).join(',');
+    if (!_roadCache.has(k)) {
+      _roadCache.set(k, fetch(`/api/route?fromLat=${a.lat}&fromLng=${a.lng}&toLat=${b.lat}&toLng=${b.lng}`)
+        .then(r => (r.ok ? r.json() : null)).then(j => (j && Number.isFinite(j.km) ? j : null)).catch(() => null)
+        .then(j => { if (!j) _roadCache.delete(k); return j; }));
+    }
+    return _roadCache.get(k);
+  }
+  const fmtTime = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
   const getJson = async (url) => { try { const r = await fetch(url); return r.ok ? r.json() : []; } catch (_) { return []; } };
 
   async function buildPoints() {
@@ -101,7 +113,7 @@
 
   /* Builds the From / Swap / To pickers + live distance preview into `root`.
    * onChange(from, to) fires whenever the selection changes (either may be null). */
-  function mountPicker(root, onChange) {
+  function mountPicker(root, onChange, onRoad) {
     root.innerHTML =
       `<div style="position:relative"><label style="${LBL}">From (start point)</label>` +
       `<input data-r="from" autocomplete="off" placeholder="Branch code, place name (EN / ខ្មែរ) or lat, lng" style="${FIELD}"><div data-m="from" style="${MENU}"></div></div>` +
@@ -115,9 +127,20 @@
     function refresh() {
       const prev = q('[data-r="preview"]');
       if (picked.from && picked.to) {
-        const d = hav(picked.from.lat, picked.from.lng, picked.to.lat, picked.to.lng);
-        prev.innerHTML = `<div style="font-size:12px;color:#475569">Straight line</div><div style="font-size:24px;font-weight:800;color:#DA251D">${d.toFixed(1)} km</div>` +
-          `<div style="font-size:12px;color:#475569">Road ≈ ${(d * ROAD_FACTOR).toFixed(1)} km (estimate)</div>`;
+        const a = picked.from, b = picked.to, d = hav(a.lat, a.lng, b.lat, b.lng);
+        const paint = (road) => {
+          prev.innerHTML = road
+            ? `<div style="font-size:12px;color:#475569">Driving distance</div><div style="font-size:24px;font-weight:800;color:#DA251D">${road.km.toFixed(1)} km</div>` +
+              `<div style="font-size:12px;color:#475569">about ${fmtTime(road.minutes)} · straight line ${d.toFixed(1)} km</div>`
+            : `<div style="font-size:12px;color:#475569">Straight line</div><div style="font-size:24px;font-weight:800;color:#DA251D">${d.toFixed(1)} km</div>` +
+              `<div style="font-size:12px;color:#475569">Road ≈ ${(d * ROAD_FACTOR).toFixed(1)} km (estimate)</div>`;
+        };
+        paint(null);
+        fetchRoad(a, b).then(road => {
+          if (picked.from !== a || picked.to !== b) return;   // selection changed meanwhile
+          if (road) paint(road);
+          onRoad && onRoad(road, a, b);
+        });
       } else prev.innerHTML = '';
       onChange && onChange(picked.from, picked.to);
     }
@@ -204,11 +227,13 @@
       `<div style="font-size:16px;font-weight:800;color:#1e293b;margin-bottom:4px">📍 Point to Point</div>` +
       `<div style="font-size:12px;color:#64748b;margin-bottom:14px">Choose any start and end point to see the distance and route.</div>` +
       `<div data-r="picker"></div><div data-r="actions" style="display:none;margin-top:10px;gap:8px;flex-direction:column"></div>` +
-      `<div style="margin-top:18px;font-size:11.5px;color:#64748b;line-height:1.5">Searches every branch, market and place. The road distance is an estimate (straight line × ${ROAD_FACTOR}); open the route in Google Maps for the real driving route.` +
+      `<div style="margin-top:18px;font-size:11.5px;color:#64748b;line-height:1.5">Searches every branch, market and place. Driving distance comes from a routing service; if it is unavailable an estimate (straight line × ${ROAD_FACTOR}) is shown.` +
       ` Need many addresses at once? <a href="/pastemaster" style="color:#DA251D;font-weight:700">Open Paste Master</a>.</div></div>`;
     const actions = container.querySelector('[data-r="actions"]');
+    let road = null;
     const ctl = mountPicker(container.querySelector('[data-r="picker"]'), (a, b) => {
       drawOnMap(a, b);
+      road = null;
       if (a && b) {
         const km = hav(a.lat, a.lng, b.lat, b.lng);
         actions.style.display = 'flex';
@@ -216,7 +241,7 @@
           `<a href="${mapsUrl(a, b)}" target="_blank" rel="noopener" style="display:block;text-align:center;background:#DA251D;color:#fff;font-weight:800;font-size:13px;padding:11px;border-radius:10px;text-decoration:none">Open route in Google Maps ↗</a>` +
           `<button type="button" data-r="copy" style="border:1px solid #cbd5e1;background:#fff;border-radius:10px;padding:10px;font-weight:700;font-size:12.5px;cursor:pointer;color:#334155">📋 Copy summary</button>`;
         actions.querySelector('[data-r="copy"]').addEventListener('click', (e) => {
-          const text = `${label(a)} → ${label(b)}: ${km.toFixed(1)} km straight line, ≈ ${(km * ROAD_FACTOR).toFixed(1)} km by road\n${mapsUrl(a, b)}`;
+          const text = `${label(a)} → ${label(b)}: ` + (road ? `${road.km.toFixed(1)} km by road (about ${fmtTime(road.minutes)})` : `${km.toFixed(1)} km straight line, ≈ ${(km * ROAD_FACTOR).toFixed(1)} km by road (estimate)`) + `\n${mapsUrl(a, b)}`;
           const btn = e.currentTarget, old = btn.textContent;
           const done = () => { btn.textContent = '✅ Copied'; setTimeout(() => { btn.textContent = old; }, 1500); };
           (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(done).catch(() => {
@@ -225,7 +250,7 @@
           });
         });
       } else { actions.style.display = 'none'; actions.innerHTML = ''; }
-    });
+    }, (r) => { road = r; });
     setTimeout(() => { if (!/Mobi|Android/i.test(navigator.userAgent)) ctl.focus(); }, 50);
   };
 
@@ -246,7 +271,7 @@
     const panel = document.createElement('div');
     panel.id = 'p2p_panelLeft'; panel.style.cssText = 'display:none;flex-direction:column;flex:1';
     panel.innerHTML = '<div id="p2p_picker"></div><button id="p2p_add" type="button" class="pm-btn-red" disabled style="width:100%;opacity:.5;margin-top:10px">➕ Add to list</button>' +
-      `<div style="font-size:11px;color:#64748b;line-height:1.5;margin-top:10px">Searches every branch, market and place in the app. The road distance is an estimate (straight line × ${ROAD_FACTOR}); use “Route” for the real driving route in Google Maps.</div>`;
+      `<div style="font-size:11px;color:#64748b;line-height:1.5;margin-top:10px">Searches every branch, market and place in the app. Driving distance comes from a routing service; “≈” means it was unavailable and the estimate (straight line × ${ROAD_FACTOR}) is shown.</div>`;
     left.appendChild(panel);
 
     const cpanel = document.createElement('div');
@@ -257,7 +282,7 @@
       `<button id="p2p_csv" type="button" class="pm-btn-red" disabled style="padding:6px 12px!important">📥 CSV</button>` +
       `<button id="p2p_clear" type="button" class="pm-btn pm-btn-danger" disabled>Clear</button></div></div>` +
       `<div class="pm-table-container"><div class="pm-table-wrapper"><table class="pm-results-table"><thead><tr>` +
-      `<th style="width:40px;text-align:center">#</th><th>From</th><th>To</th><th style="width:90px">Straight km</th><th style="width:100px">Road km ≈</th><th style="width:80px">Route</th><th style="width:36px"></th>` +
+      `<th style="width:40px;text-align:center">#</th><th>From</th><th>To</th><th style="width:90px">Straight km</th><th style="width:120px">Driving km</th><th style="width:80px">Route</th><th style="width:36px"></th>` +
       `</tr></thead><tbody id="p2p_body"></tbody></table></div></div>`;
     center.appendChild(cpanel);
 
@@ -269,7 +294,7 @@
       const body = $('p2p_body');
       body.innerHTML = pairs.length ? pairs.map((r, i) =>
         `<tr><td style="text-align:center">${i + 1}</td><td>${esc(label(r.from))}</td><td>${esc(label(r.to))}</td>` +
-        `<td style="text-align:right;font-weight:700">${r.km.toFixed(1)}</td><td style="text-align:right">≈ ${(r.km * ROAD_FACTOR).toFixed(1)}</td>` +
+        `<td style="text-align:right;font-weight:700">${r.km.toFixed(1)}</td><td style="text-align:right">${r.road ? `<b>${r.road.km.toFixed(1)}</b> <span style="color:#64748b;font-size:11px">(${fmtTime(r.road.minutes)})</span>` : `≈ ${(r.km * ROAD_FACTOR).toFixed(1)}`}</td>` +
         `<td style="text-align:center"><a href="${mapsUrl(r.from, r.to)}" target="_blank" rel="noopener" style="color:#334155">Route ↗</a></td>` +
         `<td style="text-align:center"><button data-rm="${i}" title="Remove" style="border:none;background:none;cursor:pointer;color:#94a3b8;font-size:14px">✕</button></td></tr>`).join('')
         : '<tr><td colspan="7" style="text-align:center;padding:40px;color:#64748b">Pick a FROM point and a TO point, then press “Add to list”. Add as many pairs as you need.</td></tr>';
@@ -277,13 +302,15 @@
       $('p2p_count').textContent = pairs.length ? `${pairs.length} pair${pairs.length > 1 ? 's' : ''}` : '';
       ['p2p_copy', 'p2p_csv', 'p2p_clear'].forEach(id => { $(id).disabled = !pairs.length; });
     }
-    const header = ['#', 'From code', 'From name', 'From province', 'From lat', 'From lng', 'To code', 'To name', 'To province', 'To lat', 'To lng', 'Straight km', 'Road km (est.)', 'Route link'];
+    const header = ['#', 'From code', 'From name', 'From province', 'From lat', 'From lng', 'To code', 'To name', 'To province', 'To lat', 'To lng', 'Straight km', 'Driving km', 'Driving minutes', 'Route link'];
     const toRow = (r, i) => [i + 1, r.from.code, r.from.name, r.from.province, r.from.lat, r.from.lng, r.to.code, r.to.name, r.to.province, r.to.lat, r.to.lng,
-      r.km.toFixed(1), (r.km * ROAD_FACTOR).toFixed(1), mapsUrl(r.from, r.to)];
+      r.km.toFixed(1), r.road ? r.road.km.toFixed(1) : '≈ ' + (r.km * ROAD_FACTOR).toFixed(1), r.road ? r.road.minutes : '', mapsUrl(r.from, r.to)];
 
     $('p2p_add').addEventListener('click', () => {
       const { from, to } = ctl.picked; if (!(from && to)) return;
-      pairs.push({ from, to, km: hav(from.lat, from.lng, to.lat, to.lng) }); renderPairs();
+      const row = { from, to, km: hav(from.lat, from.lng, to.lat, to.lng), road: null };
+      pairs.push(row); renderPairs();
+      fetchRoad(from, to).then(r => { if (r) { row.road = r; renderPairs(); } });
     });
     $('p2p_copy').addEventListener('click', () => {
       const tsv = [header, ...pairs.map(toRow)].map(r => r.map(c => String(c == null ? '' : c).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');

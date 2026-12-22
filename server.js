@@ -26,6 +26,7 @@ app.use('/api', sec.rateLimit({ max: 300 }));
 app.use('/api/google-autocomplete', sec.rateLimit({ max: 90, body: [] }));
 app.use('/api/google-geocode', sec.rateLimit({ max: 60 }));
 app.use('/api/smart-find', sec.rateLimit({ max: 60 }));
+app.use('/api/route', sec.rateLimit({ max: 40 }));
 app.use(['/api/learn-location', '/api/confirm-pick'], sec.rateLimit({ max: 20 }));
 const adminLimiter = sec.rateLimit({ max: 10 }); // also slows token guessing
 
@@ -1574,6 +1575,35 @@ app.get('/api/filters', (req, res) => {
 /**
  * GET /api/stats
  */
+// Driving distance between two points (Point-to-Point). Asks the public OSRM routing service server-side:
+// only the two coordinate pairs are sent, nothing else. Results are cached; callers fall back to an estimate on failure.
+const _routeCache = new Map();
+app.get('/api/route', async (req, res) => {
+  const num = (v) => (/^-?\d{1,3}(\.\d{1,8})?$/.test(String(v || '')) ? Number(v) : NaN);
+  const ok = (la, lo) => la >= 9.5 && la <= 15 && lo >= 102 && lo <= 108;
+  const [fLat, fLng, tLat, tLng] = [num(req.query.fromLat), num(req.query.fromLng), num(req.query.toLat), num(req.query.toLng)];
+  if (![fLat, fLng, tLat, tLng].every(Number.isFinite) || !ok(fLat, fLng) || !ok(tLat, tLng)) {
+    return res.status(400).json({ error: 'Provide fromLat, fromLng, toLat, toLng inside Cambodia' });
+  }
+  const key = [fLat, fLng, tLat, tLng].map(n => n.toFixed(5)).join(',');
+  const hit = _routeCache.get(key);
+  if (hit && Date.now() - hit.t < 24 * 3600 * 1000) return res.json(hit.v);
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${fLng},${fLat};${tLng},${tLat}?overview=false&alternatives=false&steps=false`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'MetfoneExpressGrid/1.0' }, signal: AbortSignal.timeout(7000) });
+    if (!r.ok) throw new Error('routing service HTTP ' + r.status);
+    const j = await r.json();
+    const route = j && j.code === 'Ok' && j.routes && j.routes[0];
+    if (!route) throw new Error('no route found');
+    const v = { km: Math.round(route.distance / 100) / 10, minutes: Math.round(route.duration / 60), source: 'osrm' };
+    if (_routeCache.size > 500) _routeCache.delete(_routeCache.keys().next().value);
+    _routeCache.set(key, { t: Date.now(), v });
+    res.json(v);
+  } catch (e) {
+    res.status(502).json({ error: 'Route service unavailable', detail: String(e.message || e).slice(0, 120) });
+  }
+});
+
 app.get('/api/stats', (req, res) => {
   const provinces = [...new Set(routes.map(r => r.province))].filter(Boolean);
   const districts = [...new Set(routes.map(r => r.district))].filter(Boolean);
