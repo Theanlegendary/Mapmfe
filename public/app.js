@@ -524,7 +524,10 @@ if (typeof L !== 'undefined' && L.GridLayer && !L.GridLayer.prototype._seamFixAp
       _origInitTile.call(this, tile);
       // On whole-number pixel ratios (100% / 200% browser zoom) tiles already line up exactly, and stretching them
       // by 1px only blurs their edges into visible white grid lines. Overlap only on fractional ratios.
-      if (Number.isInteger(window.devicePixelRatio)) return;
+      // ...but when the map is at a fractional zoom (this map uses quarter-zoom steps) the tiles are scaled by a
+      // non-integer factor, so hairline gaps appear even at 100%: overlap then too.
+      const fractionalZoom = this._map && (this._map.getZoom() % 1 !== 0 || this._tileZoom !== this._map.getZoom());
+      if (Number.isInteger(window.devicePixelRatio) && !fractionalZoom) return;
       const size = this.getTileSize();
       tile.style.width = (size.x + 1) + 'px';
       tile.style.height = (size.y + 1) + 'px';
@@ -597,6 +600,18 @@ function initMap() {
     if (map.getZoom() < z) map.setZoom(z, { animate: false });
   };
   fitMinZoom();
+  // Tiles created before the first fractional zoom was set keep their plain size: re-apply the seam overlap
+  // to every loaded tile whenever the zoom settles.
+  const reconcileTileSeams = () => {
+    const frac = map.getZoom() % 1 !== 0 || !Number.isInteger(window.devicePixelRatio);
+    map.eachLayer(l => {
+      if (!l._tiles || !l.getTileSize) return;
+      const sz = l.getTileSize(), extra = frac ? 1 : 0;
+      Object.values(l._tiles).forEach(t => { if (t.el) { t.el.style.width = (sz.x + extra) + 'px'; t.el.style.height = (sz.y + extra) + 'px'; } });
+    });
+  };
+  map.on('zoomend load', reconcileTileSeams);
+  setTimeout(reconcileTileSeams, 1500);
   map.on('resize', fitMinZoom); // fires whenever the map's size changes (window resize, sidebar drag, mobile sheet)
 
   L.control.zoom({ position: 'topright' }).addTo(map);
@@ -4429,7 +4444,9 @@ function renderRecentSearchesList() {
 
 // Switching Tab Action
 let currentTab = 'search';
+let _p2pReturn = null;
 function switchTab(tabId) {
+  const leavingP2P = currentTab === 'p2p' && tabId !== 'p2p';
   currentTab = tabId;
   document.body.classList.toggle('p2p-open', tabId === 'p2p');   // CSS hides the welcome panel while P2P is shown
   if (tabId !== 'p2p' && typeof window.clearP2PMap === 'function') window.clearP2PMap();   // remove A→B line when leaving P2P
@@ -4467,6 +4484,12 @@ function switchTab(tabId) {
   } else if (tabId === 'p2p') {
     if (searchOptionsRow) searchOptionsRow.style.display = 'none';
     if (searchRemark) searchRemark.style.display = 'none';
+    // P2P starts from a clean map: park the current filter / results (restored when the user goes back to Search)
+    if (!_p2pReturn) {
+      _p2pReturn = { type: activeTypeFilter, browse: typeBrowseActive, results: currentResults };
+      if (activeTypeFilter && typeBrowseActive) setTypeFilter('');
+      clearAllMapLayers(); activeMarkers = [];
+    }
     openP2PTab();
     expandMobileDrawer('sheet-expanded');
   } else if (tabId === 'getApp') {
@@ -4474,6 +4497,13 @@ function switchTab(tabId) {
     if (searchRemark) searchRemark.style.display = 'none';
     renderGetAppPage();
     expandMobileDrawer('sheet-peeking');
+  }
+  if (leavingP2P && _p2pReturn) {
+    const back = _p2pReturn; _p2pReturn = null;
+    if (tabId === 'search') {
+      if (back.type && back.browse) { activeTypeFilter = back.type; setTypeFilter(back.type); showBranchesOfType(back.type); }
+      else if (back.results && back.results.length) renderMapMarkers(back.results);
+    }
   }
 }
 window.switchTab = switchTab;

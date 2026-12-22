@@ -2928,3 +2928,5 @@ input:checked + .slider:before {
 
 /* Point-to-Point tab: no welcome / empty panel underneath */
 .p2p-open #stateWelcome, .p2p-open #stateEmpty { display: none !important; }
+
+.p2p-open #typeFilter { display: none !important; }
