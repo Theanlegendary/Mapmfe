@@ -3,14 +3,44 @@
 // Caches core app shell for offline/fast load. Data APIs always go network-first.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const CACHE_NAME = 'metfone-express-v3.7.12';
+const CACHE_NAME = 'metfone-express-v3.7.13';
+
+// Map tiles live in their own cache so app updates never wipe them (kept across CACHE_NAME bumps).
+const TILE_CACHE = 'metfone-map-tiles-v1';
+const TILE_MAX_ENTRIES = 1500;          // ~30-40 MB of tiles at most; oldest are dropped first
+const TILE_HOSTS = /(^|\.)tile\.openstreetmap\.org$|^server\.arcgisonline\.com$/;   // Google satellite tiles send no CORS headers, so they are left alone
+const isTileRequest = (url) => TILE_HOSTS.test(url.hostname) && /\/\d{1,2}\/\d+\/\d+(\.png)?$/.test(url.pathname);
+let _tilePuts = 0;
+async function trimTileCache(cache) {
+  const keys = await cache.keys();
+  const extra = keys.length - TILE_MAX_ENTRIES;
+  for (let i = 0; i < extra; i++) await cache.delete(keys[i]);   // keys come back oldest-first
+}
+
+// Cache-first for map tiles: places people look at often (e.g. Phnom Penh) load instantly on repeat views.
+// Requested with CORS so the cached copies are real responses (opaque ones count ~7 MB each against the storage quota).
+async function tileResponse(request) {
+  const cache = await caches.open(TILE_CACHE);
+  const hit = await cache.match(request.url);
+  if (hit) return hit;
+  try {
+    const res = await fetch(new Request(request.url, { mode: 'cors', credentials: 'omit' }));
+    if (res && res.status === 200) {
+      cache.put(request.url, res.clone());
+      if (++_tilePuts % 50 === 0) trimTileCache(cache);
+    }
+    return res;
+  } catch (_) {
+    return fetch(request);               // host without CORS (or offline): normal load, just not cached
+  }
+}
 
 // App shell files to pre-cache on install
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/style.css?v=3.1.7',
-  '/app.js?v=3.7.12',
+  '/app.js?v=3.7.13',
   '/icon-192.png',
   '/icon-512.png',
   '/manifest.json',
@@ -38,7 +68,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
-          .filter((name) => name !== CACHE_NAME)
+          .filter((name) => name !== CACHE_NAME && name !== TILE_CACHE)
           .map((name) => caches.delete(name))
       );
     }).then(() => self.clients.claim())
@@ -48,6 +78,11 @@ self.addEventListener('activate', (event) => {
 // ── Fetch: Strategy by request type ──────────────────────────────────────────
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
+
+  if (event.request.method === 'GET' && isTileRequest(url)) {
+    event.respondWith(tileResponse(event.request));
+    return;
+  }
 
   // Always go network-first for API calls (geocode, autocomplete, branch data)
   const isApiCall = url.pathname.startsWith('/api/') || url.pathname.startsWith('/data/');

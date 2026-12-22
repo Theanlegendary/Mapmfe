@@ -728,13 +728,10 @@ let marketDataReady = Promise.resolve();
 async function loadClientData({ background = false } = {}) {
   // Start ALL data downloads at once (was a slow one-after-another waterfall) and
   // let the browser cache them (removed the ?t=Date.now() cache-buster).
-  const _dl = {
-    branches: fetch('/data/pickup_branches.json'),
-    routes:   fetch('/data/routes.json'),
-    learned:  fetch('/data/learned_locations.json', { cache: 'no-cache' }),
-    markets:  fetch('/data/famous_markets.json')
-  };
-  Object.values(_dl).forEach(p => p.catch(() => {})); // avoid unhandled-rejection noise
+  // Branches first and alone: on a slow phone connection the map must not compete with ~170 KB of market data.
+  // The rest starts the moment the branches have arrived (see below).
+  const _dl = { branches: fetch('/data/pickup_branches.json') };
+  _dl.branches.catch(() => {}); // avoid unhandled-rejection noise
   // 1. Fetch pickup branches (authoritative post offices)
   try {
     const resBranches = await _dl.branches.then(r => {
@@ -762,6 +759,12 @@ async function loadClientData({ background = false } = {}) {
   } catch (err) {
     console.error('❌ Failed to load client branches database:', err);
   }
+
+  // Branches are in (or failed): now fetch the remaining data, all at once
+  _dl.routes  = fetch('/data/routes.json', { priority: 'low' });
+  _dl.learned = fetch('/data/learned_locations.json', { cache: 'no-cache', priority: 'low' });
+  _dl.markets = fetch('/data/famous_markets.json', { priority: 'low' });
+  [_dl.routes, _dl.learned, _dl.markets].forEach(p => p.catch(() => {}));
 
   const loadRest = async () => {
   // 2. Fetch routes

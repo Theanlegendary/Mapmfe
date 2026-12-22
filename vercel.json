@@ -27,7 +27,7 @@
       "src": "/data/(pickup_branches|routes|famous_markets)\\.json",
       "dest": "/data/$1.json",
       "headers": {
-        "cache-control": "public, max-age=300, s-maxage=86400",
+        "cache-control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=3600",
         "x-content-type-options": "nosniff",
         "x-frame-options": "SAMEORIGIN",
         "referrer-policy": "strict-origin-when-cross-origin",
