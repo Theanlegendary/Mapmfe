@@ -1155,6 +1155,8 @@ function setTypeFilter(type) {
   activeTypeFilter = type || '';
   try { const u = new URL(location.href); if (activeTypeFilter) u.searchParams.set('type', activeTypeFilter); else u.searchParams.delete('type'); history.replaceState(null, '', u.pathname + u.search); } catch (_) {}
   document.querySelectorAll('#typeFilter .type-chip').forEach(c => c.classList.toggle('active', c.dataset.type === activeTypeFilter));
+  const typeSel = document.getElementById('typeFilterSelect');
+  if (typeSel) typeSel.value = activeTypeFilter;
   const hasResults = document.querySelectorAll('#resultsList .location-card[data-type]').length > 0;
   if (activeTypeFilter && !hasResults) {
     showBranchesOfType(activeTypeFilter);
@@ -1179,6 +1181,8 @@ function setupTypeFilter() {
     const chip = e.target.closest('.type-chip');
     if (chip) setTypeFilter(chip.dataset.type);
   });
+  const typeSel = document.getElementById('typeFilterSelect');
+  if (typeSel) typeSel.addEventListener('change', () => setTypeFilter(typeSel.value));
   renderTypeFilterCounts();
 }
 
@@ -2233,9 +2237,19 @@ async function selectLocationAndFindNearbyPOs(selectedLoc, allMatchedLocs, fly =
       radius: 10000
     }).addTo(vectorLayerGroup);
 
-    // Zoom in close directly to the target location at zoom level 17!
+    // Fit the map to the target + every nearby post so all of them are visible at once
+    // (a street-level zoom hid posts that are 1.5 km or more away)
     if (selectedLoc.latitude && selectedLoc.longitude) {
-      map.setView([selectedLoc.latitude, selectedLoc.longitude], 17, { animate: true, duration: 1.2 });
+      const pts = [[selectedLoc.latitude, selectedLoc.longitude]];
+      nearbyPOs.forEach(po => {
+        const la = parseFloat(po && po.latitude), lo = parseFloat(po && po.longitude);
+        if (!isNaN(la) && !isNaN(lo)) pts.push([la, lo]);
+      });
+      if (pts.length > 1) {
+        map.fitBounds(L.latLngBounds(pts), { padding: [50, 50], maxZoom: 15, animate: true, duration: 1.2 });
+      } else {
+        map.setView([selectedLoc.latitude, selectedLoc.longitude], 14, { animate: true, duration: 1.2 });
+      }
     } else {
       fitMapToMarkers(15);
     }
