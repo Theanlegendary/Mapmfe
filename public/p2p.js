@@ -214,8 +214,17 @@
     if (a) pin(a, 'A', '#16a34a');
     if (b) pin(b, 'B', '#DA251D');
     if (a && b) {
-      L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#DA251D', weight: 4, dashArray: '8 8', opacity: .85 }).addTo(homeLayer);
+      // Straight dashed line first (instant, and the fallback if the routing service is down) ...
+      const layer = homeLayer;
+      const straight = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#DA251D', weight: 4, dashArray: '8 8', opacity: .85 }).addTo(layer);
       map.fitBounds([[a.lat, a.lng], [b.lat, b.lng]], { padding: [60, 60], maxZoom: 15 });
+      // ... then swap it for the real road route when the server returns it
+      fetchRoad(a, b).then(j => {
+        if (!j || !Array.isArray(j.geometry) || j.geometry.length < 2 || homeLayer !== layer) return;
+        layer.removeLayer(straight);
+        const road = L.polyline(j.geometry, { color: '#DA251D', weight: 5, opacity: .9, lineJoin: 'round' }).addTo(layer);
+        map.fitBounds(road.getBounds(), { padding: [60, 60], maxZoom: 15 });
+      });
     } else {
       const p = a || b; map.setView([p.lat, p.lng], Math.max(map.getZoom(), 12));
     }

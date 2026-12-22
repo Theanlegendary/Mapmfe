@@ -1589,13 +1589,15 @@ app.get('/api/route', async (req, res) => {
   const hit = _routeCache.get(key);
   if (hit && Date.now() - hit.t < 24 * 3600 * 1000) return res.json(hit.v);
   try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${fLng},${fLat};${tLng},${tLat}?overview=false&alternatives=false&steps=false`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${fLng},${fLat};${tLng},${tLat}?overview=simplified&geometries=geojson&alternatives=false&steps=false`;
     const r = await fetch(url, { headers: { 'User-Agent': 'MetfoneExpressGrid/1.0' }, signal: AbortSignal.timeout(7000) });
     if (!r.ok) throw new Error('routing service HTTP ' + r.status);
     const j = await r.json();
     const route = j && j.code === 'Ok' && j.routes && j.routes[0];
     if (!route) throw new Error('no route found');
-    const v = { km: Math.round(route.distance / 100) / 10, minutes: Math.round(route.duration / 60), source: 'osrm' };
+    const v = { km: Math.round(route.distance / 100) / 10, minutes: Math.round(route.duration / 60), source: 'osrm',
+      // road shape as [lat, lng] pairs so the map can draw the real route instead of a straight line
+      geometry: (route.geometry && Array.isArray(route.geometry.coordinates)) ? route.geometry.coordinates.map(c => [c[1], c[0]]) : null };
     if (_routeCache.size > 500) _routeCache.delete(_routeCache.keys().next().value);
     _routeCache.set(key, { t: Date.now(), v });
     res.json(v);

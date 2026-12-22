@@ -522,6 +522,9 @@ if (typeof L !== 'undefined' && L.GridLayer && !L.GridLayer.prototype._seamFixAp
     _seamFixApplied: true,
     _initTile: function (tile) {
       _origInitTile.call(this, tile);
+      // On whole-number pixel ratios (100% / 200% browser zoom) tiles already line up exactly, and stretching them
+      // by 1px only blurs their edges into visible white grid lines. Overlap only on fractional ratios.
+      if (Number.isInteger(window.devicePixelRatio)) return;
       const size = this.getTileSize();
       tile.style.width = (size.x + 1) + 'px';
       tile.style.height = (size.y + 1) + 'px';
@@ -4485,7 +4488,7 @@ function openP2PTab() {
   if (!_p2pScriptPromise) {
     _p2pScriptPromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = '/p2p.js?v=1.2.0'; s.onload = resolve; s.onerror = () => { _p2pScriptPromise = null; reject(); };
+      s.src = '/p2p.js?v=1.3.1'; s.onload = resolve; s.onerror = () => { _p2pScriptPromise = null; reject(); };
       document.head.appendChild(s);
     });
   }
